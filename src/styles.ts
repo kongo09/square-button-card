@@ -134,15 +134,13 @@ export const cardStyles = css`
   }
 
   /*
-   * The icon colours: the accent when on, the text colour for a card that
-   * changes something, blue for a button, scene or script, grey for a card
-   * that only shows a state.
+   * The icon colours: the accent when on, blue for a button, scene or script,
+   * else Home Assistant's grey for off, as on its tile card.
    */
   [data-colors="on"] {
     --icon-primary-color: var(--sbc-accent);
     --icon-secondary-color: var(--card-background-color);
   }
-  [data-colors="plain"],
   [data-colors="alarm"] {
     --icon-primary-color: var(--primary-text-color);
     --icon-secondary-color: var(--primary-text-color);
@@ -151,6 +149,7 @@ export const cardStyles = css`
     --icon-primary-color: var(--sbc-action);
     --icon-secondary-color: var(--sbc-action);
   }
+  [data-colors="plain"],
   [data-colors="status"] {
     --icon-primary-color: var(--state-inactive-color);
     --icon-secondary-color: var(--state-inactive-color);

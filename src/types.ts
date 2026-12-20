@@ -100,8 +100,6 @@ export interface SquareButtonCardConfig {
   debug?: boolean;
   /** Set by the sections view's layout tab. */
   grid_options?: GridOptions;
-  /** The same before Home Assistant 2024.11. */
-  layout_options?: { grid_rows?: number | "auto" };
 }
 
 export interface GridOptions {

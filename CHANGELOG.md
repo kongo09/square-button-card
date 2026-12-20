@@ -4,6 +4,14 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
+## Unreleased
+
+- Changed: the card needs Home Assistant 2025.8 or later. On older versions the visual
+  editor showed its lists as YAML fields, and typing into one switched the whole editor to
+  YAML.
+- Changed: the icon of a card that is off is grey, as on Home Assistant's tile card, also
+  when a tap switches something. It used to be drawn in the text colour.
+
 ## 0.2.3
 
 - Changed: icons sit a little further right, half of Material's margin in from where the

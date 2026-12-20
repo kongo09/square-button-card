@@ -18,9 +18,10 @@ import { timerView, type TimerView } from "./timer";
 import type { HassEntity, HomeAssistant, SquareButtonCardConfig } from "./types";
 
 /**
- * The icon's colours; the styles map each to two variables. "plain" is the
- * text colour of a card that changes something, "action" the blue of a
- * button, scene or script, "status" the grey of a card that only shows.
+ * The icon's colours; the styles map each to two variables. "plain" is a card
+ * that changes something, "status" one that only shows: both are drawn in
+ * Home Assistant's grey for off. "action" is the blue of a button, scene or
+ * script.
  */
 export type IconColors = "on" | "plain" | "action" | "status" | "unavailable" | "alarm";
 

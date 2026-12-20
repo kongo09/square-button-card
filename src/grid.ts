@@ -12,7 +12,5 @@ export const GRID_OPTIONS: GridOptions = { columns: 3, rows: "auto", min_columns
  * that height instead of staying square.
  */
 export function hasFixedRows(config: SquareButtonCardConfig): boolean {
-  // `layout_options` is the name before Home Assistant 2024.11.
-  const rows = config.grid_options?.rows ?? config.layout_options?.grid_rows ?? GRID_OPTIONS.rows;
-  return typeof rows === "number";
+  return typeof (config.grid_options?.rows ?? GRID_OPTIONS.rows) === "number";
 }

@@ -51,9 +51,6 @@ describe("grid", () => {
     expect(hasFixedRows(card({}))).toBe(false);
     expect(hasFixedRows(card({ grid_options: { columns: 6, rows: "auto" } }))).toBe(false);
     expect(hasFixedRows(card({ grid_options: { rows: 2 } }))).toBe(true);
-    // The name before Home Assistant 2024.11.
-    expect(hasFixedRows(card({ layout_options: { grid_rows: 3 } }))).toBe(true);
-    expect(hasFixedRows(card({ layout_options: { grid_rows: "auto" } }))).toBe(false);
   });
 });
 

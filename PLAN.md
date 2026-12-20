@@ -235,7 +235,7 @@ Done when: the README alone is enough to install, configure and remove the card.
 Prepared in the repository: `hacs.json`, the validate, release and pages workflows,
 CODEOWNERS, issue forms, MIT licence. Then, each step when the owner asks: create the
 GitHub repository and push, first release, minimum Home Assistant version tested on a
-temporary old instance (candidate 2024.11, as for the siblings), install test through the
+temporary old instance (done: 2025.8, see section 7), install test through the
 Marketplace link, catalog submission by the owner.
 
 Done when: the card installs from a link on a clean Home Assistant.
@@ -253,12 +253,11 @@ Done when: the only button-cards left are the ones in spec 3.5.
 
 | Point                                                                   | Decide by |
 | ----------------------------------------------------------------------- | --------- |
-| Whether a grey one-colour icon on an "off" toggle looks right in use     | Checkpoint after phase 4 (owner) |
 | The name `disabled_when` (section 7, deviation 1)                        | Checkpoint (owner) |
 | A running timer counts as on and inverts the card                        | Checkpoint (owner) |
-| Minimum Home Assistant version: 2024.11 not yet tried on an old instance | Phase 9   |
 
-Settled: Home Assistant's `state` condition has no `attribute` (2026.12), so the card's own
+Settled on 2026-12-20 by the owner: an "off" toggle has a grey icon, as on Home Assistant's
+tile card, and the oldest supported Home Assistant is 2025.8 (section 7). Settled: Home Assistant's `state` condition has no `attribute` (2026.12), so the card's own
 condition form stays. The `demo` platform provides the media players, climate, vacuum and
 fan needed. The editor shows the default hold action as Home Assistant's "Default", with a
 helper text; and the lists use Home Assistant's object selector (section 7, phase 5).
@@ -347,3 +346,20 @@ pages workflows for `square-button-card.js`. The public demo (`site/`) is built 
 `npm run build:site` from the same cases as the preview page; checked in light and dark, at
 desktop and phone width, and the slider works there. Screenshots in `docs/images` are taken
 from that page and from the test Home Assistant's edit dialog.
+
+### Minimum Home Assistant version: settled 2026-12-20
+
+Tried on temporary instances next to the test Home Assistant, with the same dashboard and
+real mouse and keyboard input.
+
+- 2024.11.3: every card renders in light and dark, tap, Enter, input button, hold, slider
+  and sections sizing work. The editor shows the four lists as YAML fields; the first
+  character typed makes an invalid entry, and Home Assistant swaps the whole form for YAML.
+  Pasting a whole entry works. The fixture's template light needs the legacy format there.
+- 2025.7.4: the object selector has `fields` and `multiple` (frontend #25843), but not the
+  fix "object selector not displayed" (#26007) or the stability fixes (#26301, #26302). The
+  card did not load through `extra_module_url` there; not followed up.
+- 2025.8.0: all of the above pass, and the lists are forms. The repository's configuration
+  works unchanged.
+
+The owner raised the minimum to 2025.8 (`hacs.json`, README) instead of adding a fallback.

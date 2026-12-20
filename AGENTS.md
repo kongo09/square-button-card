@@ -101,8 +101,9 @@ After a rebuild, reload the Home Assistant page without the cache to get the new
 - No option may be called `disabled`: Home Assistant hides every card with that key.
 - The card ships no icons. Two-tone icons come from the kongo09 icon pack, which stays
   optional.
-- The oldest supported Home Assistant is 2024.11 (`hacs.json`). A newer frontend feature
-  needs a fallback for that version.
+- The oldest supported Home Assistant is 2025.8 (`hacs.json`), the first whose object
+  selector shows the editor's lists as forms. A newer frontend feature needs a fallback for
+  that version.
 - Unit tests do not show that the card works in Home Assistant. Try a change to rendering,
   gestures, the slider or the editor on the "Square buttons" dashboard, in a light and a
   dark theme, and say in the pull request what you tried.

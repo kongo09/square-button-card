@@ -33,13 +33,8 @@ decide that yourself, for example "on while the TV shows this source", see
 When on, the card is drawn in the theme's text colour, and the icon, label and name turn the
 accent colour. In a light theme the card goes dark; in a dark theme it goes light.
 
-When off, the icon tells what a tap does:
-
-| Icon colour | The card |
-|---|---|
-| Text colour | Changes something: switches a light or a toggle, starts a timer that has a start action |
-| Blue, as Home Assistant's buttons | A button, a scene or a script. It never looks "on", as nothing stays on. |
-| Grey | Only shows a state: tap, hold and double tap do nothing, or only open the details, another view or a link |
+When off, the icon is grey, as on Home Assistant's tile card. A button, a scene or a script
+is blue, as Home Assistant's buttons: it never looks "on", as nothing stays on.
 
 When a button, a scene or a script runs, its icon grows a little and settles back, as
 nothing else on the card changes. Like the spinning icons, this stops for people who ask
@@ -72,7 +67,7 @@ gesture, such as a person, is not a button and is skipped.
 
 ## What you need
 
-- Home Assistant 2024.11 or later. The card is developed on version 2026.12.
+- Home Assistant 2025.8 or later. The card is developed on version 2026.12.
 - Nothing else. The two-tone light icons in the pictures come from the
   [kongo09 icon pack](https://github.com/kongo09/hass-kongo09-icons), which you can install
   if you like them; see [Icons](#icons).
@@ -243,8 +238,8 @@ card that has a `disabled` key.
 | `icon_spin` | Spinning icon: the first entry that holds sets the time per turn | A list of a time with conditions. The icon turns while an entry holds, one turn per that time: `2s`, `500ms` or a number of seconds. |
 
 The colour of the icon follows the card, as [What the card does](#what-the-card-does)
-describes: the accent colour when on, else the text colour, blue or grey, depending on what
-a tap does. A card whose entity is unavailable or missing fades, as a greyed-out card does.
+describes: the accent colour when on, else grey, or blue for a button, a scene or a script.
+A card whose entity is unavailable or missing fades, as a greyed-out card does.
 Icons from the [kongo09 icon pack](https://github.com/kongo09/hass-kongo09-icons),
 such as `kongo09:ceiling-light`, are drawn in two colours: the light in the accent colour,
 the lamp in the card colour. Without the pack, those icons stay empty; every other icon
@@ -337,8 +332,7 @@ entity: scene.evening
 variant: neutral
 ```
 
-A timer that starts on a tap. Without an action, a tap opens the timer's details and the
-icon is grey while the timer is idle; with one, it is drawn like a light that is off.
+A timer that starts on a tap. Without an action, a tap opens the timer's details.
 `timer.start` also resumes a paused timer, and starts a running one again from the
 beginning:
 
