@@ -1,0 +1,417 @@
+# Square Button Card
+
+A square button for [Home Assistant](https://www.home-assistant.io/) dashboards. One card for
+lights, switches, helpers, buttons, scenes, scripts, persons and timers: the icon at the top,
+a small label and the name below it. When the thing is on, the card turns inverted, so a
+glance at the dashboard shows what is on.
+
+![Twenty-two cards in a light theme: lights on and off, a switch, toggles, alarm flags, timers running, paused and idle, two persons, a scene, a script, a push button, an app launcher, a navigation button, a fan, a greyed-out button and a vacuum](https://raw.githubusercontent.com/kongo09/square-button-card/main/docs/images/states-light.png)
+
+**[Try the live demo](https://kongo09.github.io/square-button-card/)** in your browser.
+Nothing real is switched.
+
+## What the card does
+
+| You point it at | A tap | A press and hold | The card shows |
+|---|---|---|---|
+| A light that can be dimmed | Switches it on or off | Opens a big brightness slider | The brightness above the name |
+| Any other light, a switch, a fan, an input boolean, a climate, a group, an automation | Switches it on or off | Opens the details | The name |
+| A button or an input button | Presses it | Opens the details | The name |
+| A scene or a script | Runs it | Opens the details | The name |
+| A person | Nothing | Nothing | Their picture, their name, and where they are ("Home", "Away" or the zone) |
+| A timer | Opens the details | Opens the details | While it runs: a ring that empties, with the minutes left in the middle |
+| Anything else, such as a vacuum or a media player | Opens the details | Opens the details | The name |
+| Nothing at all | What you set | What you set | Your name and icon, for a script or a link to another view |
+
+Every one of these can be changed, see [Interactions](#interactions).
+
+A card is **on** when its entity is on, at home, cleaning, or a running timer. You can
+decide that yourself, for example "on while the TV shows this source", see
+[On, greyed out](#on-greyed-out).
+
+When on, the card is drawn in the theme's text colour, and the icon, label and name turn the
+accent colour. In a light theme the card goes dark; in a dark theme it goes light. A button,
+a scene or a script never looks "on": its icon keeps the text colour, as nothing stays on
+after a tap.
+
+![The same cards in a dark theme](https://raw.githubusercontent.com/kongo09/square-button-card/main/docs/images/states-dark.png)
+
+The card follows your theme, light or dark, and your language. English and German are
+included.
+
+### The brightness slider
+
+Press and hold a light that can be dimmed. A slider opens above the dashboard. Drag it and
+let go: the light takes that brightness. All the way down switches the light off. To close
+the slider, tap outside it, swipe down, or press Escape.
+
+![The brightness slider over the dashboard, at 60 percent](https://raw.githubusercontent.com/kongo09/square-button-card/main/docs/images/popup.png)
+
+From the keyboard, the arrow keys change the brightness by 1 %, Page Up and Page Down by
+10 %, Home and End go to off and full.
+
+For colour and colour temperature, use Home Assistant's own dialog instead: set the hold
+action to "More info".
+
+### From the keyboard
+
+Move to a card with Tab and press Enter or Space for a tap. A card that does nothing on any
+gesture, such as a person, is not a button and is skipped.
+
+## What you need
+
+- Home Assistant 2024.11 or later. The card is developed on version 2026.12.
+- Nothing else. The two-tone light icons in the pictures come from the
+  [kongo09 icon pack](https://github.com/kongo09/hass-kongo09-icons), which you can install
+  if you like them; see [Icons](#icons).
+
+<!-- ha-marketplace:exclude-start -->
+
+## Installation
+
+### With the Marketplace
+
+The Marketplace is part of Home Assistant from version 2026.11 on.
+
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=kongo09&repository=square-button-card&category=plugin)
+
+1. Select the button above. It opens this card in the Marketplace of your own Home Assistant.
+   If the Marketplace does not know the card yet, it offers to add it first: confirm that.
+2. Install the card.
+3. Reload the browser page, or close and reopen the Home Assistant app.
+
+On an older Home Assistant with HACS, add `https://github.com/kongo09/square-button-card` as
+a custom repository of the type "Dashboard", and install it from there.
+
+### By hand
+
+1. Download `square-button-card.js` from the
+   [latest release](https://github.com/kongo09/square-button-card/releases/latest).
+2. Copy the file into the folder `www` inside your Home Assistant configuration folder.
+   Create the folder if it does not exist, then restart Home Assistant once.
+3. In Home Assistant, go to **Settings** > **Dashboards**, open the menu with the three dots
+   and select **Resources**.
+4. Select **Add resource**, enter `/local/square-button-card.js`, choose **JavaScript
+   module** and save.
+5. Reload the browser page.
+
+<!-- ha-marketplace:exclude-end -->
+
+## Add the card to a dashboard
+
+1. Open the dashboard, select the pencil to edit it, and select **Add card**.
+2. Search for "Square Button". If you pick an entity under "By entity" first, the card is
+   among the suggestions.
+3. Choose the entity, and if you like a name and an icon. That is all most cards need.
+4. Save.
+
+In a sections view the card takes a quarter of the width and stays square. To make it
+smaller, set it to 4 columns under **Layout**; it stays square. If you give it a number of
+rows there, it fills that height instead.
+
+![The card's settings in Home Assistant, with the Display, Interactions and conditions sections open, and a preview of the card](https://raw.githubusercontent.com/kongo09/square-button-card/main/docs/images/editor.png)
+
+Every option below can be set in this form. You never have to write YAML, but you can: the
+names in the tables are the YAML names.
+
+## Options
+
+### Basics
+
+| Option | In the form | What it does | If you leave it empty |
+|---|---|---|---|
+| `entity` | Entity | What the card shows and switches. | A card without an entity: set its name, icon and tap action yourself. |
+| `name` | Name | The name at the bottom. | The entity's name |
+| `icon` | Icon | The icon at the top. | The entity's icon |
+
+### Display
+
+| Option | In the form | What it does | If you leave it empty |
+|---|---|---|---|
+| `label` | Label | The small line above the name. `label: ""` keeps it empty. | The brightness of a light, the name of a person |
+| `variant` | Style | `default`: inverted when on. `alarm`: red when on, for alarm flags. `neutral`: never inverted, for scenes, scripts and links. | `default` |
+| `show_state` | Show the state instead of the name | The name line shows the state, such as "Cleaning". | Off |
+| `timer_ring` | Countdown ring | Timers only: the ring with the minutes left in place of the icon. Switch it off to keep the icon. | On |
+
+### Interactions
+
+| Option | In the form | What it does | If you leave it empty |
+|---|---|---|---|
+| `tap_action` | Tap behavior | What a tap does. | See [What the card does](#what-the-card-does) |
+| `hold_action` | Hold behavior | What a press and hold (half a second) does. | The brightness slider for a light that can be dimmed, nothing for a person, the details otherwise |
+| `double_tap_action` | Double tap behavior | What a double tap does. | Nothing |
+
+These work like the same options of Home Assistant's own cards: you can switch, run any
+action, open the details of this or another entity, go to another view, or ask before
+acting. A tap acts at once unless a double tap action is set; then the card waits a quarter
+of a second for the second tap.
+
+The brightness slider has an action name of its own, for YAML: `action: brightness-popup`.
+
+Every tap gives a short vibration on phones that support it.
+
+### On, greyed out
+
+These are lists of conditions. A condition looks at the state of an entity, or at one of
+its attributes, and holds when that is one of the values in **Is one of** (`state`), or
+none of the values in **Is none of** (`state_not`). Leave the entity empty to mean the
+card's own. All conditions of a list must hold.
+
+| Option | In the form | What it does | If you leave it empty |
+|---|---|---|---|
+| `active` | On when all of these hold | When the card counts as on. | On, at home, cleaning, or a running timer |
+| `disabled_when` | Greyed out when all of these hold | While all hold, the card is greyed out and a tap does nothing. Only "open the details" still works. | Never greyed out |
+
+An app launcher that is on while the TV and the amplifier are both on the right source:
+
+```yaml
+type: custom:square-button-card
+name: Streaming A
+icon: mdi:television-play
+tap_action:
+  action: perform-action
+  perform_action: script.start_streaming_a
+active:
+  - entity: media_player.tv
+    attribute: source
+    state: Streaming A
+  - entity: media_player.amplifier
+    attribute: source
+    state: TV
+```
+
+A purifier mode button, greyed out while the purifier is off:
+
+```yaml
+type: custom:square-button-card
+entity: humidifier.bedroom_purifier
+name: Mode
+disabled_when:
+  - entity: fan.bedroom_purifier
+    state_not: "on"
+```
+
+Write `"on"` and `"off"` in quotes in YAML; without them YAML reads them as true and false.
+The card compares texts, so a number such as a brightness of `255` matches `"255"`.
+
+The option is called `disabled_when` and not `disabled` because Home Assistant hides every
+card that has a `disabled` key.
+
+### Icons
+
+| Option | In the form | What it does |
+|---|---|---|
+| `icons` | Icons: the first entry that holds sets the icon | A list of an icon with conditions. The first entry whose conditions hold sets the icon; if none holds, `icon` counts. |
+| `icon_spin` | Spinning icon: the first entry that holds sets the time per turn | A list of a time with conditions. The icon turns while an entry holds, one turn per that time: `2s`, `500ms` or a number of seconds. |
+
+The colour of the icon follows the card: the accent colour when on, grey when off, the
+"unavailable" colour when the entity is unavailable, the text colour for buttons, scenes and
+scripts. Icons from the [kongo09 icon pack](https://github.com/kongo09/hass-kongo09-icons),
+such as `kongo09:ceiling-light`, are drawn in two colours: the light in the accent colour,
+the lamp in the card colour. Without the pack, those icons stay empty; every other icon
+works as usual.
+
+Spinning stops for people who ask their device for less motion.
+
+A vacuum that shows "Stop" while it cleans, with its state as the name:
+
+```yaml
+type: custom:square-button-card
+entity: vacuum.robo
+show_state: true
+icon: mdi:play
+icons:
+  - state: cleaning
+    icon: mdi:stop
+tap_action:
+  action: perform-action
+  perform_action: script.vacuum_start_or_stop
+```
+
+A fan whose icon spins faster at a higher speed:
+
+```yaml
+type: custom:square-button-card
+entity: fan.living_room
+icon: mdi:fan
+icons:
+  - attribute: preset_mode
+    state: auto
+    icon: mdi:fan-auto
+icon_spin:
+  - attribute: preset_mode
+    state: speed_1
+    duration: 6s
+  - attribute: preset_mode
+    state: speed_2
+    duration: 2s
+  - attribute: preset_mode
+    state: [speed_3, turbo]
+    duration: 0.5s
+```
+
+### Diagnostics
+
+| Option | In the form | What it does |
+|---|---|---|
+| `debug` | Show diagnostics on the card | Shows a block of text below the card: versions, the entity and its state, what the card concluded, each condition and whether it holds, and the three actions. Copy it into a bug report. It contains no passwords or tokens, but it does contain your entity names. |
+
+### Colours
+
+The card takes its colours from your theme. One more variable can be set in a theme:
+
+| Variable | What it colours | If it is not set |
+|---|---|---|
+| `--square-button-alarm-color` | The card with `variant: alarm` while on | The theme's error colour |
+
+The accent colour is `--mmp-accent-color` if your theme sets it, else `--accent-color`.
+
+## More examples
+
+A dimmable light with a two-tone icon:
+
+```yaml
+type: custom:square-button-card
+entity: light.living_room_ceiling
+name: Ceiling
+icon: kongo09:ceiling-light
+```
+
+An alarm flag that is red when on, and opens the history of the motion sensor on a tap:
+
+```yaml
+type: custom:square-button-card
+entity: input_boolean.hall_motion_alarm
+name: Hall
+variant: alarm
+tap_action:
+  action: more-info
+  entity: binary_sensor.hall_motion
+```
+
+A scene:
+
+```yaml
+type: custom:square-button-card
+entity: scene.evening
+variant: neutral
+```
+
+A link to another view:
+
+```yaml
+type: custom:square-button-card
+name: Remote
+icon: mdi:remote-tv
+variant: neutral
+tap_action:
+  action: navigate
+  navigation_path: /dashboard-home/remote
+```
+
+A climate that counts as on only while it heats or cools:
+
+```yaml
+type: custom:square-button-card
+entity: climate.car
+active:
+  - state: heat_cool
+```
+
+## Known limits
+
+- Only state conditions, all of which must hold. There is no "or" and no comparison of
+  numbers; for those, a template sensor or helper in Home Assistant does the job.
+- The timer ring uses the clock of your device. If that clock is wrong, the ring is off by
+  as much.
+- The brightness slider sets brightness only, not colour.
+- To hide the card in some situations, use the **Visibility** tab of Home Assistant's card
+  editor; the card has no option of its own for that.
+
+## Troubleshooting
+
+**"Custom element doesn't exist: square-button-card"**
+The card's file is not loaded. Reload the browser page; in the Home Assistant app, close
+and reopen the app. If it stays, check under **Settings** > **Dashboards** > **Resources**
+that the card is listed.
+
+**The card says "Entity not found"**
+The entity in the card's settings no longer exists, for example after it was renamed. Edit
+the card and choose the entity again. If an entity in a condition is missing, the card still
+shows, the condition does not hold, and the browser's console says which entity it is.
+
+**The card has disappeared after I set it to greyed out**
+The YAML has `disabled:` instead of `disabled_when:`. Home Assistant hides every card with
+`disabled`. Rename the key.
+
+**The icon is empty**
+The icon is from the kongo09 icon pack, which is not installed. Install it, or choose
+another icon.
+
+**Nothing happens on tap**
+A greyed-out card, or one whose entity is unavailable, does nothing on a tap, on purpose.
+A person does nothing on a tap either. Otherwise, check that the entity can be switched from
+its own page in Home Assistant.
+
+**Still stuck?**
+Switch on **Show diagnostics on the card**, select **Copy**, and paste the text into a
+[new issue](https://github.com/kongo09/square-button-card/issues) together with what you
+expected to see.
+
+## Removal
+
+1. Remove the cards from your dashboards: edit the dashboard, open a card's menu and select
+   **Delete**. If you skip this, the dashboard shows an error where the card was.
+2. Installed with the Marketplace or HACS: open the card there and uninstall it. That
+   removes the file and the resource.
+3. Installed by hand: delete the entry under **Settings** > **Dashboards** > **Resources**,
+   then delete `square-button-card.js` from the `www` folder.
+
+The card stores nothing else in Home Assistant.
+
+## Quality
+
+Home Assistant grades its built-in integrations on a
+[quality scale](https://www.home-assistant.io/docs/quality_scale/). A dashboard card cannot
+be graded on it, so this project applies the rules of the "Gold" level in the way that fits
+a card:
+
+| Quality scale theme | What this card does |
+|---|---|
+| Setup in the interface | Every option is in the visual editor, the condition and icon lists included. YAML is never required. |
+| Discovery | What a tap does, the label, the slider, the timer ring and the person layout follow from the entity by themselves. The card is suggested for the kinds of entity it knows when you add a card. |
+| Translations | All texts are in language files, English and German. States, names and zones use Home Assistant's own wording. More languages can be added. |
+| Unavailable devices | Unavailable, unknown and missing entities are shown cleanly, with at most one message in the browser's log. |
+| Repairs | A removed or renamed entity gives a clear "Entity not found" on the card; one in a condition is named in the console and the diagnostics. |
+| Diagnostics | A switch shows a block of text on the card to copy into a bug report, without secrets. |
+| Test coverage | More than 95% of the code is covered by automated tests, checked on every change. The card is also tested by hand in a real Home Assistant. |
+| Accessibility | Every card that does something is a button for the keyboard and screen readers, with its on or off state. The slider works with the arrow keys. Spinning icons stop for people who ask for less motion. |
+| Documentation | This page: every option, examples, limits, troubleshooting, installation and removal. |
+| Not applicable to a card | Config entries, polling, reauthentication, firmware updates, creating devices and entities. |
+
+## Development
+
+The source is TypeScript with [Lit](https://lit.dev/). Development runs in a dev container
+that brings a Home Assistant with test entities, so no real devices are needed.
+[PLAN.md](PLAN.md) describes the setup and the decisions taken.
+
+```sh
+docker compose -f .devcontainer/docker-compose.yml up -d
+# then, inside the dev container:
+npm install
+npm run check        # types, lint, tests with coverage, build
+npm run ha:onboard   # once: prepares the test Home Assistant
+npm run demo         # every state side by side, at http://127.0.0.1:5175/demo/
+```
+
+Translations live in `src/translations`. To add a language, copy `en.json` to a file named
+after the language code and translate the texts; `npm run lint` checks that nothing is
+missing.
+
+If you work on a change with an AI coding agent, [AGENTS.md](AGENTS.md) tells it how the
+project is set up and which rules a change has to follow. It is a useful summary for
+people, too.
+
+## Licence
+
+[MIT](LICENSE).

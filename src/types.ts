@@ -1,0 +1,125 @@
+// The parts of Home Assistant's frontend API the card uses. Typed here so the
+// card has no dependency on the frontend's own (unpublished) types.
+
+export interface HassEntity {
+  entity_id: string;
+  state: string;
+  attributes: Record<string, unknown> & {
+    friendly_name?: string;
+    icon?: string;
+    entity_picture?: string;
+  };
+  last_changed?: string;
+}
+
+export interface HomeAssistant {
+  states: Record<string, HassEntity | undefined>;
+  formatEntityState(stateObj: HassEntity, state?: string): string;
+  config?: { version?: string };
+  /** The user's language, e.g. "de". */
+  language?: string;
+  /** Home Assistant's own texts. Changes identity when translations load. */
+  localize?: (key: string) => string;
+  user?: { id: string };
+  callService(
+    domain: string,
+    service: string,
+    data?: Record<string, unknown>,
+    target?: { entity_id: string },
+  ): Promise<unknown>;
+}
+
+/** A Home Assistant action, as in `tap_action` of the built-in cards. */
+export interface ActionConfig {
+  action: string;
+  [key: string]: unknown;
+}
+
+export type Gesture = "tap" | "hold" | "double_tap";
+
+/** A value to compare a state or an attribute with. Compared as text. */
+export type Value = string | number | boolean;
+
+/**
+ * One condition on the state or an attribute of an entity. `entity` defaults
+ * to the card's entity. The form of the state condition of card visibility,
+ * plus `attribute`; `condition: state` may be written and is ignored.
+ */
+export interface Condition {
+  condition?: "state";
+  entity?: string;
+  attribute?: string;
+  state?: Value | Value[];
+  state_not?: Value | Value[];
+}
+
+/** An icon to show while its condition holds. */
+export interface IconRule extends Condition {
+  icon: string;
+}
+
+/** Spin the icon, one turn per `duration`, while the condition holds. */
+export interface SpinRule extends Condition {
+  /** "12s", "500ms", or a number of seconds. */
+  duration: string | number;
+}
+
+export type Variant = "default" | "alarm" | "neutral";
+
+export interface SquareButtonCardConfig {
+  type: string;
+  entity?: string;
+  name?: string;
+  icon?: string;
+  /** Fixed text for the label line; "" leaves it empty. */
+  label?: string;
+  variant?: Variant;
+  /** When the card counts as on. Without it, by the entity's state. */
+  active?: Condition[];
+  /** When the card is greyed out and does nothing on a tap. */
+  disabled_when?: Condition[];
+  icons?: IconRule[];
+  icon_spin?: SpinRule[];
+  /** Show the state in the name line instead of the name. */
+  show_state?: boolean;
+  /** A timer's countdown ring in place of the icon. Default on. */
+  timer_ring?: boolean;
+  tap_action?: ActionConfig;
+  hold_action?: ActionConfig;
+  double_tap_action?: ActionConfig;
+  /** Shows a block of text on the card to copy into a bug report. */
+  debug?: boolean;
+  /** Set by the sections view's layout tab. */
+  grid_options?: GridOptions;
+  /** The same before Home Assistant 2024.11. */
+  layout_options?: { grid_rows?: number | "auto" };
+}
+
+export interface GridOptions {
+  columns?: number | "full";
+  rows?: number | "auto";
+  min_columns?: number;
+  max_columns?: number;
+  min_rows?: number;
+  max_rows?: number;
+}
+
+export interface CustomCardEntry {
+  type: string;
+  name?: string;
+  description?: string;
+  preview?: boolean;
+  documentationURL?: string;
+  getEntitySuggestion?: (
+    hass: HomeAssistant,
+    entityId: string,
+  ) => { label?: string; config: Record<string, unknown> } | null;
+}
+
+declare global {
+  const __VERSION__: string;
+
+  interface Window {
+    customCards?: CustomCardEntry[];
+  }
+}

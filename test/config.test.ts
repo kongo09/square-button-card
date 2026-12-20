@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import { configProblem, parseSeconds } from "../src/config";
+
+const base = { type: "custom:square-button-card" };
+
+describe("configProblem", () => {
+  it.each([
+    [{ entity: "light.sofa", name: "Sofa" }],
+    [{}],
+    [{ entity: "" }],
+    [
+      {
+        entity: "fan.purifier",
+        variant: "neutral",
+        show_state: true,
+        timer_ring: false,
+        debug: true,
+        tap_action: { action: "toggle" },
+        active: [
+          { condition: "state", entity: "media_player.tv", attribute: "source", state: "A" },
+        ],
+        disabled_when: [{ state_not: ["on", 1, true] }],
+        icons: [{ state: "cleaning", icon: "mdi:stop" }],
+        icon_spin: [{ attribute: "preset_mode", state: "turbo", duration: "0.5s" }],
+      },
+    ],
+  ])("accepts %o", (config) => {
+    expect(configProblem({ ...base, ...config })).toBeUndefined();
+  });
+
+  it.each([
+    [null, "error.config"],
+    [[], "error.config"],
+    [{ name: 3 }, "error.text"],
+    [{ entity: "sofa" }, "error.entity"],
+    [{ debug: "yes" }, "error.boolean"],
+    [{ variant: "red" }, "error.variant"],
+    [{ hold_action: "toggle" }, "error.action"],
+    [{ tap_action: { navigation_path: "/" } }, "error.action"],
+    [{ active: { state: "on" } }, "error.list"],
+    [{ active: ["on"] }, "error.condition"],
+    [{ active: [{ entity: 3, state: "on" }] }, "error.condition"],
+    [{ active: [{ state: { a: 1 } }] }, "error.condition"],
+    [{ active: [{ state: [] }] }, "error.condition"],
+    [{ disabled_when: [{ condition: "numeric_state", above: 3 }] }, "error.condition_type"],
+    [{ disabled_when: [{ entity: "fan.a" }] }, "error.condition_state"],
+    [{ icons: [{ state: "on" }] }, "error.icon_rule"],
+    [{ icons: [{ state: "on", icon: "" }] }, "error.icon_rule"],
+    [{ icon_spin: [{ state: "on", duration: "fast" }] }, "error.spin_rule"],
+    [{ icon_spin: [{ state: "on" }] }, "error.spin_rule"],
+  ])("refuses %o with %s", (config, key) => {
+    const value = config === null || Array.isArray(config) ? config : { ...base, ...config };
+    expect(configProblem(value)?.key).toBe(key);
+  });
+
+  it("names the option and the entry", () => {
+    expect(configProblem({ ...base, icons: [{ state: "on", icon: "a" }, { state: "x" }] })).toEqual(
+      {
+        key: "error.icon_rule",
+        values: { option: "icons", index: "2" },
+      },
+    );
+  });
+});
+
+describe("parseSeconds", () => {
+  it.each([
+    ["12s", 12],
+    ["0.5s", 0.5],
+    ["500ms", 0.5],
+    [" 2 s ", 2],
+    ["3", 3],
+    [4, 4],
+  ])("%o is %f s", (value, seconds) => {
+    expect(parseSeconds(value)).toBe(seconds);
+  });
+
+  it.each([["0s"], [0], [-1], ["fast"], [undefined], ["1h"]])("%o is invalid", (value) => {
+    expect(parseSeconds(value)).toBeUndefined();
+  });
+});

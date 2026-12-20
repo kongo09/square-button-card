@@ -1,0 +1,122 @@
+# Home Assistant configuration for the dev container. Test instance only.
+
+homeassistant:
+  name: Square button card dev
+  auth_providers:
+    # Skips the login screen from the host and from the dev container.
+    - type: trusted_networks
+      trusted_networks:
+        - 127.0.0.1
+        - 172.16.0.0/12
+        - 192.168.0.0/16
+      allow_bypass_login: true
+    - type: homeassistant
+
+http:
+frontend:
+  # Loads the built card and the icon pack on every page. No dashboard
+  # resource needed. The icon pack is downloaded by "npm run ha:onboard".
+  extra_module_url:
+    - /local/vendor/hass-kongo09-icons.js
+    - /local/card/square-button-card.js
+config:
+websocket_api:
+logbook:
+history:
+
+lovelace:
+  dashboards:
+    square-dev:
+      mode: yaml
+      title: Square buttons
+      icon: mdi:square-rounded-outline
+      show_in_sidebar: true
+      filename: dashboards/square-dev.yaml
+
+logger:
+  default: warning
+
+# Fixtures. Invented names only.
+#
+# Home Assistant's demo integration brings lights with and without colour,
+# switches, fans with preset modes, climates, vacuums and buttons.
+demo:
+
+input_boolean:
+  guest_mode:
+    name: Guest mode
+    icon: mdi:account-multiple
+  presence_simulation:
+    name: Presence simulation
+  alarm_window:
+    name: Window alarm
+    icon: mdi:window-open-variant
+  plain_lamp_power:
+    name: Plain lamp power
+
+input_select:
+  # Stands in for the source of a TV and of an amplifier (app launchers).
+  tv_source:
+    name: TV source
+    options: [Live TV, Streaming A, Streaming B]
+  amp_source:
+    name: Amplifier source
+    options: [TV, Radio, Bluetooth]
+
+input_button:
+  test_chime:
+    name: Test chime
+    icon: mdi:bell-ring
+
+timer:
+  quiet_break:
+    name: Quiet break
+    duration: "00:10:00"
+    icon: mdi:timer-outline
+
+# A light without brightness: on and off only.
+template:
+  - light:
+      - name: Plain lamp
+        unique_id: plain_lamp
+        state: "{{ is_state('input_boolean.plain_lamp_power', 'on') }}"
+        turn_on:
+          action: input_boolean.turn_on
+          target:
+            entity_id: input_boolean.plain_lamp_power
+        turn_off:
+          action: input_boolean.turn_off
+          target:
+            entity_id: input_boolean.plain_lamp_power
+
+# Persons have no tracker here. Their state is set through the REST API
+# (POST /api/states/person.alex), which is enough for a card that only reads it.
+person:
+  - name: Alex
+    id: alex
+  - name: Robin
+    id: robin
+
+scene:
+  - name: Evening
+    icon: mdi:weather-sunset
+    entities:
+      light.ceiling_lights:
+        state: "on"
+        brightness: 80
+
+script:
+  movie_mode:
+    alias: Movie mode
+    icon: mdi:movie-open
+    sequence:
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.tv_source
+        data:
+          option: Streaming A
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.amp_source
+        data:
+          option: TV

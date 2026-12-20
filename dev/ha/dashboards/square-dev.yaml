@@ -1,0 +1,238 @@
+# The dashboard of the test Home Assistant: every kind of button from the
+# inventory in spec 2.4, with invented names. Sections at 3 columns (the
+# default) and at 4.
+title: Square buttons
+views:
+  - title: Buttons
+    path: "0"
+    type: sections
+    max_columns: 4
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Lights (3 columns)
+          - type: custom:square-button-card
+            entity: light.ceiling_lights
+            name: Ceiling
+            icon: kongo09:ceiling-light
+          - type: custom:square-button-card
+            entity: light.kitchen_lights
+            name: Spots
+            icon: kongo09:spot-light
+          - type: custom:square-button-card
+            entity: light.bed_light
+            name: Bed
+            icon: kongo09:hanging-light
+          - type: custom:square-button-card
+            entity: light.office_rgbw_lights
+            name: Desk
+            icon: mdi:desk-lamp
+          - type: custom:square-button-card
+            entity: light.plain_lamp
+            name: Plain
+            icon: kongo09:wall-light
+          - type: custom:square-button-card
+            entity: switch.decorative_lights
+            name: Stars
+            icon: kongo09:xmas-star
+          - type: custom:square-button-card
+            entity: switch.ac
+            name: AC
+          - type: custom:square-button-card
+            entity: light.living_room_rgbww_lights
+            name: All lamps
+            icon: kongo09:lightbulb-group
+      - type: grid
+        cards:
+          - type: heading
+            heading: Home and alarm
+          - type: custom:square-button-card
+            entity: input_boolean.guest_mode
+            name: Guests
+          - type: custom:square-button-card
+            entity: input_boolean.presence_simulation
+            name: Simulation
+            icon: mdi:home-account
+          - type: custom:square-button-card
+            entity: input_boolean.alarm_window
+            name: Window
+            variant: alarm
+            tap_action:
+              action: more-info
+              entity: cover.living_room_window
+          - type: custom:square-button-card
+            entity: timer.quiet_break
+            name: Pause
+          - type: custom:square-button-card
+            entity: person.alex
+          - type: custom:square-button-card
+            entity: person.robin
+          - type: custom:square-button-card
+            entity: light.does_not_exist
+            name: Missing
+      - type: grid
+        cards:
+          - type: heading
+            heading: Scenes, scripts, media
+          - type: custom:square-button-card
+            entity: button.push
+            name: Push
+            icon: mdi:gesture-tap
+          - type: custom:square-button-card
+            entity: input_button.test_chime
+            name: Chime
+          - type: custom:square-button-card
+            entity: scene.evening
+            name: Evening
+            variant: neutral
+          - type: custom:square-button-card
+            entity: script.movie_mode
+            name: Movie
+            variant: neutral
+          - type: custom:square-button-card
+            name: Streaming A
+            icon: mdi:television-play
+            tap_action:
+              action: perform-action
+              perform_action: script.movie_mode
+            active:
+              - entity: input_select.tv_source
+                state: Streaming A
+              - entity: input_select.amp_source
+                state: TV
+          - type: custom:square-button-card
+            name: DVD
+            icon: mdi:disc-player
+            tap_action:
+              action: perform-action
+              perform_action: media_player.select_source
+              target:
+                entity_id: media_player.lounge_room
+              data:
+                source: dvd
+            active:
+              - entity: media_player.lounge_room
+                attribute: source
+                state: dvd
+          - type: custom:square-button-card
+            name: Remote
+            icon: mdi:remote-tv
+            variant: neutral
+            tap_action:
+              action: navigate
+              navigation_path: /square-dev/columns
+      - type: grid
+        cards:
+          - type: heading
+            heading: Climate and household
+          - type: custom:square-button-card
+            entity: fan.living_room_fan
+            name: Power
+            icon: mdi:power
+          - type: custom:square-button-card
+            entity: fan.living_room_fan
+            name: Fan
+            icon: mdi:fan
+            tap_action:
+              action: perform-action
+              perform_action: fan.set_preset_mode
+              target:
+                entity_id: fan.living_room_fan
+              data:
+                preset_mode: smart
+            icons:
+              - attribute: preset_mode
+                state: sleep
+                icon: mdi:sleep
+              - attribute: preset_mode
+                state: auto
+                icon: mdi:fan-auto
+            icon_spin:
+              - attribute: preset_mode
+                state: auto
+                duration: 6s
+              - attribute: preset_mode
+                state: smart
+                duration: 2s
+              - attribute: preset_mode
+                state: "on"
+                duration: 0.5s
+            disabled_when:
+              - entity: fan.living_room_fan
+                state_not: "on"
+          - type: custom:square-button-card
+            entity: vacuum.demo_vacuum_0_ground_floor
+            show_state: true
+            icon: mdi:play
+            icons:
+              - state: cleaning
+                icon: mdi:stop
+            tap_action:
+              action: perform-action
+              perform_action: vacuum.start
+              target:
+                entity_id: vacuum.demo_vacuum_0_ground_floor
+          - type: custom:square-button-card
+            entity: climate.ecobee
+            name: Car
+            icon: mdi:car-defrost-front
+            active:
+              - state: heat_cool
+            hold_action:
+              action: more-info
+          - type: custom:square-button-card
+            entity: switch.ac
+            name: Debug
+            debug: true
+  - title: Four columns
+    path: columns
+    type: sections
+    max_columns: 4
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Lights (4 columns)
+          - type: custom:square-button-card
+            entity: light.ceiling_lights
+            name: Ceiling
+            icon: kongo09:ceiling-light
+            grid_options:
+              columns: 4
+          - type: custom:square-button-card
+            entity: light.bed_light
+            name: Bed
+            icon: kongo09:hanging-light
+            grid_options:
+              columns: 4
+          - type: custom:square-button-card
+            entity: input_boolean.guest_mode
+            name: Guests
+            grid_options:
+              columns: 4
+          - type: custom:square-button-card
+            entity: timer.quiet_break
+            name: Pause
+            grid_options:
+              columns: 4
+          - type: custom:square-button-card
+            entity: person.alex
+            grid_options:
+              columns: 4
+          - type: custom:square-button-card
+            entity: light.kitchen_lights
+            name: Two rows
+            grid_options:
+              columns: 4
+              rows: 2
+      - type: grid
+        cards:
+          - type: heading
+            heading: For comparison
+          - type: tile
+            entity: light.ceiling_lights
+          - type: button
+            entity: light.ceiling_lights
+            grid_options:
+              columns: 4

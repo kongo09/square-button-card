@@ -1,0 +1,359 @@
+import { LitElement, html, nothing, svg, type PropertyValues } from "lit";
+import { property, state } from "lit/decorators.js";
+import { keyed } from "lit/directives/keyed.js";
+import { actionFor, allowedWhenBlocked, hasAction, POPUP_ACTION } from "./actions";
+import { configProblem, GESTURES } from "./config";
+import { debugText } from "./debug";
+import { EDITOR_TAG, loadForm } from "./editor-element";
+import { Gestures } from "./gestures";
+import { GRID_OPTIONS, hasFixedRows } from "./grid";
+import { localize, pageLanguage } from "./localize";
+import { computeLook, type Look } from "./look";
+import { entitySuggestion, stubConfig } from "./picker";
+import "./popup";
+import { cardStyles } from "./styles";
+import { fractionLeft, minutesText, msToNextMinute, type TimerView } from "./timer";
+import type {
+  ActionConfig,
+  Gesture,
+  GridOptions,
+  HomeAssistant,
+  SquareButtonCardConfig,
+} from "./types";
+import { missingEntities, watchedEntities } from "./watch";
+
+export const CARD_TAG = "square-button-card";
+export const CARD_VERSION = __VERSION__;
+
+export class SquareButtonCard extends LitElement {
+  @property({ attribute: false }) public hass?: HomeAssistant;
+
+  /** Set by Home Assistant while the card is shown in the editor. */
+  @property({ type: Boolean }) public preview = false;
+
+  @state() private _config?: SquareButtonCardConfig;
+
+  @state() private _popupOpen = false;
+
+  @state() private _copied = false;
+
+  private _watched: string[] = [];
+
+  /** Redraws the minutes of a running timer. */
+  private _minuteTimer?: ReturnType<typeof setTimeout>;
+
+  /** The ring animation's start, fixed per run of the timer. */
+  private _ring?: { key: string; delayS: number };
+
+  /** The missing entities last reported in the console. */
+  private _warned = "";
+
+  private readonly _gestures = new Gestures({
+    hasHold: () => hasAction(this._actionFor("hold")),
+    hasDoubleTap: () => hasAction(this._actionFor("double_tap")),
+    onGesture: (gesture) => {
+      this._run(gesture);
+    },
+  });
+
+  static override styles = cardStyles;
+
+  /** The visual editor. */
+  public static async getConfigElement(): Promise<HTMLElement> {
+    await loadForm();
+    return document.createElement(EDITOR_TAG);
+  }
+
+  /** The config a new card starts with in the card picker. */
+  public static getStubConfig(
+    hass: HomeAssistant,
+    entities?: string[],
+    entitiesFallback?: string[],
+  ): { entity: string } {
+    return stubConfig(hass, entities, entitiesFallback);
+  }
+
+  public setConfig(config: SquareButtonCardConfig): void {
+    const problem = configProblem(config);
+    if (problem) throw new Error(localize(problem.key, pageLanguage(), problem.values));
+    // Home Assistant hides any card with a `disabled` key. The card never
+    // shows, so its own error could not either: say it in the console.
+    if (Array.isArray((config as unknown as Record<string, unknown>).disabled)) {
+      console.warn(
+        "square-button-card: Home Assistant hides a card with a `disabled` key. " +
+          "For conditions that grey the card out, use `disabled_when`.",
+      );
+    }
+    this._config = config;
+    this._watched = watchedEntities(config);
+    this._ring = undefined;
+    // Read by the styles: a number of rows is filled, otherwise the card is square.
+    this.toggleAttribute("fixed-rows", hasFixedRows(config));
+  }
+
+  public getCardSize(): number {
+    return 3;
+  }
+
+  public getGridOptions(): GridOptions {
+    return { ...GRID_OPTIONS };
+  }
+
+  public override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._gestures.dispose();
+    clearTimeout(this._minuteTimer);
+    this._minuteTimer = undefined;
+    this._popupOpen = false;
+  }
+
+  private _stateObj() {
+    const entity = this._config?.entity;
+    return entity ? this.hass?.states[entity] : undefined;
+  }
+
+  private _actionFor(gesture: Gesture): ActionConfig {
+    if (!this._config) return { action: "none" };
+    return actionFor(this._config, gesture, this._stateObj());
+  }
+
+  private _look(): Look | undefined {
+    if (!this.hass || !this._config) return undefined;
+    return computeLook(this.hass, this._config, Date.now());
+  }
+
+  private _fire(type: string, detail: unknown): void {
+    this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
+  }
+
+  private _run(gesture: Gesture): void {
+    const config = this._config;
+    const look = this._look();
+    if (!config || !look) return;
+    const action = this._actionFor(gesture);
+    if (!hasAction(action)) return;
+    // Disabled or unavailable: only the details dialog, which changes nothing.
+    if (look.blocked && !allowedWhenBlocked(action)) return;
+    this._fire("haptic", "medium");
+    if (action.action === POPUP_ACTION) {
+      this._popupOpen = true;
+      return;
+    }
+    // Home Assistant runs the action, with its confirmation and its dialogs.
+    this._fire("hass-action", {
+      config: { entity: look.entityId, [`${gesture}_action`]: action },
+      action: gesture,
+    });
+  }
+
+  // `hass` is replaced on every state change in the home. Render only when
+  // something this card shows has changed.
+  protected override shouldUpdate(changed: PropertyValues<this>): boolean {
+    if (!changed.has("hass") || changed.size > 1) return true;
+    const old = changed.get("hass");
+    const hass = this.hass;
+    if (!old || !hass) return true;
+    if (
+      old.language !== hass.language ||
+      old.localize !== hass.localize ||
+      // Home Assistant's state texts can arrive after the first render.
+      old.formatEntityState !== hass.formatEntityState
+    ) {
+      return true;
+    }
+    return this._watched.some((id) => old.states[id] !== hass.states[id]);
+  }
+
+  protected override updated(): void {
+    clearTimeout(this._minuteTimer);
+    this._minuteTimer = undefined;
+    const timer = this._look()?.timer;
+    if (timer?.mode === "active" && timer.remainingS > 0) {
+      this._minuteTimer = setTimeout(() => {
+        this.requestUpdate();
+      }, msToNextMinute(timer.remainingS));
+    }
+  }
+
+  /** The delay that starts the ring's animation where the timer is now. */
+  private _ringDelay(look: Look, timer: TimerView): number {
+    const key = `${look.entityId ?? ""}|${String(look.stateObj?.attributes.finishes_at)}`;
+    if (this._ring?.key !== key) {
+      this._ring = { key, delayS: timer.remainingS - timer.durationS };
+    }
+    return this._ring.delayS;
+  }
+
+  private _renderRing(look: Look, timer: TimerView) {
+    const running = timer.mode === "active";
+    const offset = 100 * (1 - fractionLeft(timer));
+    const style = running
+      ? `--sbc-duration: ${String(timer.durationS)}s; --sbc-delay: ${String(this._ringDelay(look, timer))}s`
+      : `stroke-dashoffset: ${String(offset)}`;
+    const ring = svg`
+      <svg class="ring ${running ? "" : "paused"}" viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="track" cx="50" cy="50" r="44" />
+        <circle class="left ${running ? "running" : ""}" cx="50" cy="50" r="44"
+          pathLength="100" style=${style} />
+      </svg>
+    `;
+    return html`
+      ${running ? keyed(this._ring?.key, ring) : ring}
+      <div class="minutes">${minutesText(timer.remainingS)}</div>
+    `;
+  }
+
+  private _renderIcon(look: Look) {
+    if (look.timer) return this._renderRing(look, look.timer);
+    const spin = look.spinS === undefined ? "" : `--sbc-spin: ${String(look.spinS)}s`;
+    let content;
+    if (look.picture) {
+      content = html`<img class="picture" src=${look.picture} alt="" />`;
+    } else if (look.icon === undefined && look.stateObj) {
+      content = html`<ha-state-icon .hass=${this.hass} .stateObj=${look.stateObj}></ha-state-icon>`;
+    } else {
+      content = html`<ha-icon .icon=${look.icon}></ha-icon>`;
+    }
+    return html`
+      <div class="icon ${spin ? "spin" : ""}" data-colors=${look.colors} style=${spin}>
+        ${content}
+      </div>
+    `;
+  }
+
+  private async _copyDebug(text: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(text);
+      this._copied = true;
+      setTimeout(() => {
+        this._copied = false;
+      }, 2000);
+    } catch {
+      // No clipboard (plain http): the text can still be selected by hand.
+    }
+  }
+
+  private _renderDebug(look: Look) {
+    const hass = this.hass;
+    const config = this._config;
+    if (!hass || !config?.debug) return nothing;
+    const text = debugText(CARD_VERSION, hass, config, look);
+    return html`
+      <ha-card class="debug">
+        <button type="button" @click=${() => void this._copyDebug(text)}>
+          ${localize(this._copied ? "debug.copied" : "debug.copy", hass.language)}
+        </button>
+        <pre>${text}</pre>
+      </ha-card>
+    `;
+  }
+
+  /**
+   * Says in the console which named entities Home Assistant lacks, the card's
+   * own or one in a condition (that condition then does not hold). Once per
+   * set of missing entities, not on every update.
+   */
+  private _warnMissing(hass: HomeAssistant, config: SquareButtonCardConfig): void {
+    const missing = missingEntities(hass, config).join(", ");
+    if (missing && missing !== this._warned) {
+      console.warn(`square-button-card: entity not found: ${missing}`);
+    }
+    this._warned = missing;
+  }
+
+  private _renderMissing(look: Look) {
+    const entity = look.entityId ?? "";
+    return html`
+      <ha-card class="warning" role="alert">
+        ${localize("warning.missing", this.hass?.language, { entity })}
+      </ha-card>
+    `;
+  }
+
+  protected override render() {
+    const hass = this.hass;
+    const config = this._config;
+    if (!hass || !config) return nothing;
+    const look = computeLook(hass, config, Date.now());
+    this._warnMissing(hass, config);
+    if (look.missing) return html`${this._renderMissing(look)}${this._renderDebug(look)}`;
+
+    const gestures = this._gestures;
+    const interactive = GESTURES.some((gesture) => {
+      const action = this._actionFor(gesture);
+      return hasAction(action) && (!look.blocked || allowedWhenBlocked(action));
+    });
+    const classes = [
+      look.appearance,
+      look.disabled ? "disabled" : "",
+      interactive ? "" : "blocked",
+    ].join(" ");
+    const ariaLabel = [look.label, look.name].filter(Boolean).join(", ");
+
+    return html`
+      <ha-card
+        class=${classes}
+        role=${interactive ? "button" : nothing}
+        tabindex=${interactive ? "0" : nothing}
+        aria-label=${ariaLabel || nothing}
+        aria-pressed=${look.kind === "toggle" ? String(look.active) : nothing}
+        aria-disabled=${look.blocked ? "true" : nothing}
+        @pointerdown=${gestures.pointerDown}
+        @pointermove=${gestures.pointerMove}
+        @pointerup=${gestures.pointerUp}
+        @pointercancel=${gestures.cancel}
+        @pointerleave=${gestures.cancel}
+        @keydown=${gestures.keyDown}
+        @contextmenu=${gestures.contextMenu}
+      >
+        ${interactive ? html`<ha-ripple></ha-ripple>` : nothing}
+        <div class="content">
+          <div class="icon-cell" data-colors=${look.colors}>${this._renderIcon(look)}</div>
+          <div class="label" title=${look.label}>${look.label}</div>
+          <div class="name" title=${look.name}>${look.name}</div>
+        </div>
+      </ha-card>
+      ${this._renderDebug(look)}
+      ${
+        this._popupOpen
+          ? html`<square-button-card-popup
+              .hass=${this.hass}
+              .entityId=${look.entityId}
+              .name=${this._config?.name ?? look.stateObj?.attributes.friendly_name ?? ""}
+              open
+              @closed=${() => {
+                this._popupOpen = false;
+              }}
+            ></square-button-card-popup>`
+          : nothing
+      }
+    `;
+  }
+}
+
+if (!customElements.get(CARD_TAG)) {
+  customElements.define(CARD_TAG, SquareButtonCard);
+}
+
+window.customCards ??= [];
+if (!window.customCards.some((card) => card.type === CARD_TAG)) {
+  window.customCards.push({
+    type: CARD_TAG,
+    name: "Square Button Card",
+    // Read when the card picker opens, in the language of that moment.
+    get description() {
+      return localize("card.description", pageLanguage());
+    },
+    preview: true,
+    documentationURL: "https://github.com/kongo09/square-button-card",
+    getEntitySuggestion: (_hass, entityId) => entitySuggestion(entityId, `custom:${CARD_TAG}`),
+  });
+}
+
+console.info(`%c SQUARE-BUTTON-CARD %c ${CARD_VERSION} `, "background:#222;color:#fff", "");
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "square-button-card": SquareButtonCard;
+  }
+}

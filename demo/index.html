@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>square-button-card: every state</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Roboto, "Segoe UI", system-ui, sans-serif;
+        font-size: 14px;
+      }
+      .theme {
+        padding: 16px 24px 32px;
+      }
+      .theme.light {
+        background: #fafafa;
+        color: #141414;
+      }
+      .theme.dark {
+        background: #111111;
+        color: #e1e1e1;
+      }
+      h1 {
+        font-size: 20px;
+        font-weight: 500;
+        margin: 0 0 4px;
+      }
+      p {
+        margin: 0 0 16px;
+        opacity: 0.7;
+      }
+      .grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: flex-start;
+      }
+      figure {
+        margin: 0;
+        width: var(--cell, 120px);
+      }
+      figcaption {
+        margin-top: 4px;
+        font-size: 12px;
+        opacity: 0.7;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="theme light" data-scheme="light"></section>
+    <section class="theme dark" data-scheme="dark"></section>
+    <script type="module" src="./demo.ts"></script>
+  </body>
+</html>

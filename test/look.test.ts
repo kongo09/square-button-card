@@ -1,0 +1,316 @@
+// The inventory of spec 2.4, kind by kind: what the card looks like.
+
+import { describe, expect, it } from "vitest";
+import { computeLook, FALLBACK_ICON } from "../src/look";
+import type { SquareButtonCardConfig } from "../src/types";
+import {
+  ALARM_FLAG,
+  ALEX,
+  AMP,
+  card,
+  CHIME,
+  CLIMATE,
+  entity,
+  EVENING,
+  GUEST,
+  HUMIDIFIER,
+  makeHass,
+  MOVIE,
+  PAUSE_IDLE,
+  PLAIN_LAMP,
+  PURIFIER,
+  ROBIN,
+  SOFA_OFF,
+  SOFA_ON,
+  TV,
+  VACUUM,
+} from "./fixtures";
+
+const NOW = Date.parse("2026-12-20T12:00:00Z");
+const all = [
+  SOFA_ON,
+  PLAIN_LAMP,
+  GUEST,
+  ALARM_FLAG,
+  CHIME,
+  EVENING,
+  MOVIE,
+  ALEX,
+  ROBIN,
+  PURIFIER,
+  HUMIDIFIER,
+  VACUUM,
+  CLIMATE,
+  TV,
+  AMP,
+  PAUSE_IDLE,
+];
+const hass = makeHass(all);
+const look = (config: Partial<SquareButtonCardConfig>, h = hass) =>
+  computeLook(h, card(config), NOW);
+
+describe("toggles", () => {
+  it("a dimmable light that is on: inverted, accent icon, brightness as label", () => {
+    const result = look({ entity: "light.sofa" });
+    expect(result).toMatchObject({
+      kind: "toggle",
+      active: true,
+      appearance: "inverted",
+      colors: "on",
+      name: "Sofa",
+      label: "50%",
+      blocked: false,
+    });
+    expect(result.icon).toBeUndefined();
+  });
+
+  it("the same light off: normal card, grey icon, no label", () => {
+    const result = look({ entity: "light.sofa" }, makeHass([SOFA_OFF]));
+    expect(result).toMatchObject({ active: false, appearance: "normal", colors: "off", label: "" });
+  });
+
+  it("formats the brightness in the user's language", () => {
+    expect(look({ entity: "light.sofa" }, makeHass([SOFA_ON], "de")).label).toBe("50\u00a0%");
+  });
+
+  it("a light without brightness has no label", () => {
+    expect(look({ entity: "light.plain" }).label).toBe("");
+  });
+
+  it("an input_boolean that is off, with name and icon from the config", () => {
+    expect(
+      look({ entity: "input_boolean.guest", name: "Gäste", icon: "mdi:account" }),
+    ).toMatchObject({ name: "Gäste", icon: "mdi:account", colors: "off", active: false });
+  });
+
+  it("a climate counts as on through `active`", () => {
+    expect(look({ entity: "climate.car" }).active).toBe(false);
+    expect(look({ entity: "climate.car", active: [{ state: "heat_cool" }] }).active).toBe(true);
+  });
+
+  it("unavailable and unknown: blocked, unavailable colours, never inverted look for colours", () => {
+    const off = makeHass([entity("switch.x", "unavailable"), entity("switch.y", "unknown")]);
+    expect(look({ entity: "switch.x" }, off)).toMatchObject({
+      unavailable: true,
+      blocked: true,
+      colors: "unavailable",
+    });
+    expect(look({ entity: "switch.y" }, off).colors).toBe("unavailable");
+  });
+
+  it("a missing entity is reported as missing", () => {
+    expect(look({ entity: "switch.gone" })).toMatchObject({
+      missing: true,
+      unavailable: true,
+      name: "switch.gone",
+    });
+  });
+});
+
+describe("alarm variant", () => {
+  it("on: red card with content in the primary text colour", () => {
+    expect(look({ entity: "input_boolean.window_alarm", variant: "alarm" })).toMatchObject({
+      appearance: "alarm",
+      colors: "alarm",
+    });
+  });
+
+  it("off: like any toggle that is off", () => {
+    expect(look({ entity: "input_boolean.guest", variant: "alarm" })).toMatchObject({
+      appearance: "normal",
+      colors: "off",
+    });
+  });
+});
+
+describe("triggers", () => {
+  it.each([
+    ["button.chime", "Chime"],
+    ["scene.evening", "Evening"],
+    ["script.movie", "Movie"],
+  ])("%s: never on, icon in the primary text colour, not blocked when unknown", (id, name) => {
+    expect(look({ entity: id })).toMatchObject({
+      kind: "trigger",
+      active: false,
+      colors: "plain",
+      blocked: false,
+      name,
+    });
+  });
+
+  it("a navigation button without entity: fallback icon, name from the config", () => {
+    expect(look({ name: "Remote", variant: "neutral" })).toMatchObject({
+      kind: "trigger",
+      icon: FALLBACK_ICON,
+      name: "Remote",
+      colors: "plain",
+      missing: false,
+    });
+  });
+
+  it("an empty entity counts as none", () => {
+    expect(look({ entity: "", name: "X" })).toMatchObject({ kind: "trigger", missing: false });
+  });
+
+  it("app launcher: active when TV and amplifier sources fit", () => {
+    const launcher = look({
+      name: "Streaming A",
+      tap_action: { action: "perform-action", perform_action: "script.turn_on" },
+      active: [
+        { entity: "media_player.tv", attribute: "source", state: "Streaming A" },
+        { entity: "media_player.amp", attribute: "source", state: "TV" },
+      ],
+    });
+    expect(launcher).toMatchObject({ active: true, appearance: "inverted", colors: "on" });
+  });
+
+  it("neutral never inverts, even when active", () => {
+    expect(look({ entity: "light.sofa", variant: "neutral" })).toMatchObject({
+      active: true,
+      appearance: "normal",
+      colors: "plain",
+    });
+  });
+});
+
+describe("presence", () => {
+  it("at home: picture, friendly name as label, state as name, inverted", () => {
+    expect(look({ entity: "person.alex" })).toMatchObject({
+      kind: "presence",
+      picture: "/api/image/alex.png",
+      label: "Alex",
+      name: "Home",
+      appearance: "inverted",
+    });
+  });
+
+  it("away without picture: the person's own icon, not inverted", () => {
+    expect(look({ entity: "person.robin" })).toMatchObject({
+      picture: undefined,
+      icon: undefined,
+      name: "Not home",
+      label: "Robin",
+      active: false,
+      colors: "off",
+    });
+  });
+
+  it("a name from the config goes into the label line", () => {
+    expect(look({ entity: "person.alex", name: "A." }).label).toBe("A.");
+  });
+
+  it("an icon from the config replaces the picture", () => {
+    expect(look({ entity: "person.alex", icon: "mdi:account" }).picture).toBeUndefined();
+  });
+});
+
+describe("state buttons", () => {
+  it("vacuum: active while cleaning, icon by state, state shown instead of name", () => {
+    const config = {
+      entity: "vacuum.robo",
+      show_state: true,
+      icon: "mdi:play",
+      icons: [{ state: "cleaning", icon: "mdi:stop" }],
+    };
+    expect(look(config)).toMatchObject({ active: true, icon: "mdi:stop", name: "Cleaning" });
+    const docked = makeHass([entity("vacuum.robo", "docked")]);
+    expect(look(config, docked)).toMatchObject({ active: false, icon: "mdi:play", name: "Docked" });
+  });
+
+  it("show_state without entity gives an empty name", () => {
+    expect(look({ show_state: true }).name).toBe("");
+  });
+
+  it("purifier fan: icon by preset, spinning by preset, first match wins", () => {
+    const config: Partial<SquareButtonCardConfig> = {
+      entity: "fan.purifier",
+      icon: "pap:fan_speed_button",
+      icons: [
+        { attribute: "preset_mode", state: "speed_1", icon: "pap:speed_1" },
+        { attribute: "preset_mode", state: "speed_2", icon: "pap:speed_2" },
+        { attribute: "preset_mode", state: ["speed_2", "turbo"], icon: "pap:never" },
+      ],
+      icon_spin: [
+        { attribute: "preset_mode", state: "speed_1", duration: "12s" },
+        { attribute: "preset_mode", state: "speed_2", duration: "6s" },
+      ],
+    };
+    expect(look(config)).toMatchObject({ icon: "pap:speed_2", spinS: 6 });
+    const auto = makeHass([entity("fan.purifier", "on", { preset_mode: "auto" })]);
+    expect(look(config, auto)).toMatchObject({ icon: "pap:fan_speed_button", spinS: undefined });
+  });
+
+  it("purifier mode: a state_not rule on another entity", () => {
+    const config = {
+      entity: "fan.purifier",
+      icon: "pap:purification_only_mode",
+      icons: [
+        {
+          entity: "humidifier.purifier",
+          attribute: "action",
+          state_not: "idle",
+          icon: "pap:two_in_one_mode",
+        },
+      ],
+    };
+    expect(look(config).icon).toBe("pap:two_in_one_mode");
+  });
+
+  it("disabled while the purifier is off: greyed out and blocked", () => {
+    const config = {
+      entity: "fan.purifier",
+      disabled_when: [{ entity: "fan.purifier", state_not: "on" }],
+    };
+    expect(look(config)).toMatchObject({ disabled: false, blocked: false });
+    const off = makeHass([entity("fan.purifier", "off")]);
+    expect(look(config, off)).toMatchObject({ disabled: true, blocked: true });
+  });
+
+  it("empty condition lists change nothing", () => {
+    expect(look({ entity: "light.sofa", active: [], disabled_when: [] })).toMatchObject({
+      active: true,
+      disabled: false,
+    });
+  });
+});
+
+describe("labels", () => {
+  it("a fixed label replaces the brightness; an empty one hides it", () => {
+    expect(look({ entity: "light.sofa", label: "Upstairs" }).label).toBe("Upstairs");
+    expect(look({ entity: "light.sofa", label: "" }).label).toBe("");
+  });
+
+  it("falls back when the language is not one Intl knows", () => {
+    expect(look({ entity: "light.sofa" }, makeHass([SOFA_ON], "not a language!")).label).toBe(
+      "50 %",
+    );
+  });
+});
+
+describe("timer", () => {
+  const running = entity("timer.pause", "active", {
+    duration: "0:10:00",
+    finishes_at: "2026-12-20T12:04:30Z",
+  });
+
+  it("idle: no ring, grey icon", () => {
+    expect(look({ entity: "timer.pause" })).toMatchObject({
+      kind: "timer",
+      timer: undefined,
+      colors: "off",
+    });
+  });
+
+  it("running: ring with what is left, counts as on", () => {
+    expect(look({ entity: "timer.pause" }, makeHass([running]))).toMatchObject({
+      active: true,
+      timer: { mode: "active", durationS: 600, remainingS: 270 },
+    });
+  });
+
+  it("timer_ring: false shows the icon", () => {
+    expect(
+      look({ entity: "timer.pause", timer_ring: false }, makeHass([running])).timer,
+    ).toBeUndefined();
+  });
+});

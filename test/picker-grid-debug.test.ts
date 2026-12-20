@@ -1,0 +1,120 @@
+// The card picker's start config and suggestions, the size in a sections
+// view, and the diagnostics text.
+
+import { describe, expect, it } from "vitest";
+import { debugText } from "../src/debug";
+import { GRID_OPTIONS, hasFixedRows } from "../src/grid";
+import { computeLook } from "../src/look";
+import { entitySuggestion, stubConfig } from "../src/picker";
+import { card, entity, GUEST, makeHass, PAUSE_IDLE, PURIFIER, SOFA_ON, TV } from "./fixtures";
+
+const NOW = Date.parse("2026-12-20T12:00:00Z");
+
+describe("stubConfig", () => {
+  const sensor = entity("sensor.outside", "3");
+
+  it("takes a light, first from the dashboard's entities", () => {
+    const hass = makeHass([sensor, GUEST, SOFA_ON]);
+    expect(stubConfig(hass, ["sensor.outside", "light.desk"], ["light.other"])).toEqual({
+      entity: "light.desk",
+    });
+    expect(stubConfig(hass, [], ["light.other"])).toEqual({ entity: "light.other" });
+    expect(stubConfig(hass)).toEqual({ entity: "light.sofa" });
+  });
+
+  it("takes another entity the card knows when there is no light", () => {
+    expect(stubConfig(makeHass([sensor, PAUSE_IDLE]))).toEqual({ entity: "timer.pause" });
+  });
+
+  it("starts empty when the home has nothing for it", () => {
+    expect(stubConfig(makeHass([sensor]))).toEqual({ entity: "" });
+  });
+});
+
+describe("entitySuggestion", () => {
+  it("suggests the card for the domains it knows, and nothing for others", () => {
+    const type = "custom:square-button-card";
+    for (const id of ["light.a", "scene.b", "person.c", "timer.d", "input_boolean.e"]) {
+      expect(entitySuggestion(id, type)).toEqual({ config: { type, entity: id } });
+    }
+    expect(entitySuggestion("sensor.outside", type)).toBeNull();
+    expect(entitySuggestion("media_player.tv", type)).toBeNull();
+  });
+});
+
+describe("grid", () => {
+  it("is a quarter of a section, square from its width", () => {
+    expect(GRID_OPTIONS).toEqual({ columns: 3, rows: "auto", min_columns: 2 });
+  });
+
+  it("fills the height only when the rows are a number", () => {
+    expect(hasFixedRows(card({}))).toBe(false);
+    expect(hasFixedRows(card({ grid_options: { columns: 6, rows: "auto" } }))).toBe(false);
+    expect(hasFixedRows(card({ grid_options: { rows: 2 } }))).toBe(true);
+    // The name before Home Assistant 2024.11.
+    expect(hasFixedRows(card({ layout_options: { grid_rows: 3 } }))).toBe(true);
+    expect(hasFixedRows(card({ layout_options: { grid_rows: "auto" } }))).toBe(false);
+  });
+});
+
+describe("debugText", () => {
+  it("lists what the card sees and concludes, condition by condition", () => {
+    const hass = makeHass([PURIFIER, TV]);
+    const config = card({
+      entity: "fan.purifier",
+      variant: "neutral",
+      active: [{ entity: "media_player.tv", attribute: "source", state: "Streaming A" }],
+      disabled_when: [{ state_not: ["on", "auto"] }],
+      icons: [{ attribute: "preset_mode", state: "speed_2", icon: "mdi:fan-speed-2" }],
+      icon_spin: [{ state: "on", duration: "2s" }],
+    });
+    const text = debugText("1.2.3", hass, config, computeLook(hass, config, NOW));
+    expect(text.split("\n")).toEqual([
+      "square-button-card 1.2.3",
+      "Home Assistant 2026.12.2, language en",
+      "entity: fan.purifier = on",
+      "kind: toggle, variant: neutral",
+      "active: true, disabled: false, unavailable: false",
+      "appearance: normal, icon colours: plain",
+      "icon: mdi:fan-speed-2, spin 2s",
+      'active[1]: media_player.tv[source] = Streaming A, state "Streaming A": yes',
+      'disabled_when[1]: fan.purifier = on, state_not ["on","auto"]: no',
+      'icons[1]: fan.purifier[preset_mode] = speed_2, state "speed_2": yes',
+      'icon_spin[1]: fan.purifier = on, state "on": yes',
+      'tap_action: {"action":"toggle"}',
+      'hold_action: {"action":"more-info"}',
+      'double_tap_action: {"action":"none"}',
+    ]);
+  });
+
+  it("says what is missing, and shows a timer and a picture", () => {
+    const running = entity("timer.pause", "active", {
+      duration: "0:10:00",
+      finishes_at: "2026-12-20T12:05:00Z",
+    });
+    const hass = { ...makeHass([running]), config: undefined, language: undefined };
+    const config = card({ entity: "timer.pause", active: [{ entity: "light.gone", state: "on" }] });
+    const text = debugText("1.2.3", hass, config, computeLook(hass, config, NOW));
+    expect(text).toContain("Home Assistant ?, language ?");
+    expect(text).toContain("icon: (entity's own)");
+    expect(text).toContain("not found: light.gone");
+    expect(text).toContain('active[1]: light.gone = (no value), state "on": no');
+    expect(text).toContain("timer: active, 300 of 600 s left");
+
+    const none = card({});
+    const empty = debugText("1.2.3", hass, none, computeLook(hass, none, NOW));
+    expect(empty).toContain("entity: (none) = (no state)");
+    expect(empty).toContain("variant: default");
+
+    const alex = entity("person.alex", "home", { entity_picture: "/a.png" });
+    const withPicture = makeHass([alex]);
+    const person = card({ entity: "person.alex", active: [{ state: "home" }] });
+    expect(debugText("1", withPicture, person, computeLook(withPicture, person, NOW))).toContain(
+      "icon: (entity's own), picture",
+    );
+    const noEntity = card({ active: [{ state: "on" }] });
+    expect(
+      debugText("1", withPicture, noEntity, computeLook(withPicture, noEntity, NOW)),
+    ).toContain('active[1]: (none) = (no value), state "on": no');
+  });
+});

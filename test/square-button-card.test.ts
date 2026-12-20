@@ -1,0 +1,531 @@
+// The card element: registration, what it shows, and what a tap does.
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HOLD_MS } from "../src/gestures";
+import { CARD_TAG, SquareButtonCard } from "../src/square-button-card";
+import type { HomeAssistant, SquareButtonCardConfig } from "../src/types";
+import {
+  ALARM_FLAG,
+  ALEX,
+  CHIME,
+  entity,
+  GUEST,
+  makeHass,
+  PAUSE_IDLE,
+  PLAIN_LAMP,
+  PURIFIER,
+  ROBIN,
+  SOFA_OFF,
+  SOFA_ON,
+  TV,
+  withStates,
+} from "./fixtures";
+
+const TYPE = `custom:${CARD_TAG}`;
+const NOW = Date.parse("2026-12-20T12:00:00Z");
+
+async function mount(
+  config: Partial<SquareButtonCardConfig>,
+  hass: HomeAssistant = makeHass([
+    SOFA_ON,
+    PLAIN_LAMP,
+    GUEST,
+    ALARM_FLAG,
+    CHIME,
+    PURIFIER,
+    TV,
+    ALEX,
+  ]),
+): Promise<SquareButtonCard> {
+  const card = document.createElement(CARD_TAG);
+  card.setConfig({ type: TYPE, ...config });
+  card.hass = hass;
+  document.body.append(card);
+  await card.updateComplete;
+  return card;
+}
+
+/** An element of the card, with the properties the card sets on its parts. */
+type Part = HTMLElement & { icon?: string; name?: string; entityId?: string };
+
+const q = (card: SquareButtonCard, selector: string) =>
+  card.shadowRoot?.querySelector<Part>(selector) ?? null;
+const text = (card: SquareButtonCard, selector: string) =>
+  q(card, selector)?.textContent.replace(/\s+/g, " ").trim();
+const haCard = (card: SquareButtonCard) => {
+  const element = q(card, "ha-card");
+  if (!element) throw new Error("no ha-card");
+  return element;
+};
+
+/** The events the card sends to Home Assistant. */
+function listen() {
+  const events: { type: string; detail: unknown }[] = [];
+  for (const type of ["hass-action", "haptic"]) {
+    document.body.addEventListener(type, (event) => {
+      events.push({ type, detail: (event as CustomEvent).detail });
+    });
+  }
+  return events;
+}
+
+const press = (card: SquareButtonCard, key = "Enter") => {
+  haCard(card).dispatchEvent(new KeyboardEvent("keydown", { key, cancelable: true }));
+};
+
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  document.documentElement.lang = "";
+});
+
+describe("registration", () => {
+  it("registers the element and one picker entry", () => {
+    expect(customElements.get(CARD_TAG)).toBe(SquareButtonCard);
+    const entries = window.customCards?.filter((entry) => entry.type === CARD_TAG) ?? [];
+    expect(entries).toHaveLength(1);
+    const entry = entries[0];
+    expect(entry?.name).toBe("Square Button Card");
+    expect(entry?.preview).toBe(true);
+    expect(entry?.documentationURL).toBe("https://github.com/kongo09/square-button-card");
+    expect(entry?.getEntitySuggestion?.(makeHass(), "light.sofa")).toEqual({
+      config: { type: TYPE, entity: "light.sofa" },
+    });
+  });
+
+  it("describes itself in the language of the moment", () => {
+    const entry = window.customCards?.find((item) => item.type === CARD_TAG);
+    expect(entry?.description).toMatch(/^A square button/);
+    document.documentElement.lang = "de";
+    expect(entry?.description).toMatch(/^Eine quadratische Schaltfläche/);
+  });
+
+  it("reports its size, and starts with a light", () => {
+    const card = document.createElement(CARD_TAG);
+    expect(card.getCardSize()).toBe(3);
+    expect(card.getGridOptions()).toEqual({ columns: 3, rows: "auto", min_columns: 2 });
+    expect(SquareButtonCard.getStubConfig(makeHass([GUEST, SOFA_ON]))).toEqual({
+      entity: "light.sofa",
+    });
+  });
+
+  it("fills the height only when the sections view gives it rows", () => {
+    const card = document.createElement(CARD_TAG);
+    card.setConfig({ type: TYPE, grid_options: { rows: 2 } });
+    expect(card.hasAttribute("fixed-rows")).toBe(true);
+    card.setConfig({ type: TYPE });
+    expect(card.hasAttribute("fixed-rows")).toBe(false);
+  });
+
+  it("rejects a broken config in the language of the page", () => {
+    const card = document.createElement(CARD_TAG);
+    expect(() => {
+      card.setConfig({ type: TYPE, entity: "sofa" });
+    }).toThrow('"sofa" is not an entity ID');
+    document.documentElement.lang = "de";
+    expect(() => {
+      card.setConfig({ type: TYPE, entity: "sofa" });
+    }).toThrow("„sofa“ ist keine Entitäts-ID");
+  });
+
+  it("points a `disabled` list to disabled_when, in the console", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const card = document.createElement(CARD_TAG);
+    card.setConfig({ type: TYPE, disabled: [{ state: "off" }] } as SquareButtonCardConfig);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("use `disabled_when`"));
+    warn.mockClear();
+    card.setConfig({ type: TYPE });
+    expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe("what it shows", () => {
+  it("shows nothing before it has Home Assistant", async () => {
+    const card = document.createElement(CARD_TAG);
+    card.setConfig({ type: TYPE });
+    document.body.append(card);
+    await card.updateComplete;
+    expect(q(card, "ha-card")).toBeNull();
+  });
+
+  it("a dimmable light that is on: inverted, its brightness above its name", async () => {
+    const card = await mount({ entity: "light.sofa" });
+    const box = haCard(card);
+    expect(box.className.trim()).toBe("inverted");
+    expect(box.getAttribute("role")).toBe("button");
+    expect(box.getAttribute("tabindex")).toBe("0");
+    expect(box.getAttribute("aria-pressed")).toBe("true");
+    expect(box.getAttribute("aria-label")).toBe("50%, Sofa");
+    expect(box.hasAttribute("aria-disabled")).toBe(false);
+    expect(text(card, ".label")).toBe("50%");
+    expect(text(card, ".name")).toBe("Sofa");
+    expect(q(card, ".icon-cell")?.dataset.colors).toBe("on");
+    expect(q(card, "ha-state-icon")).not.toBeNull();
+    expect(q(card, "ha-ripple")).not.toBeNull();
+  });
+
+  it("a light that is off: as usual, grey icon, no label", async () => {
+    const hass = makeHass([SOFA_OFF]);
+    const card = await mount({ entity: "light.sofa", name: "Couch" }, hass);
+    expect(haCard(card).className.trim()).toBe("normal");
+    expect(haCard(card).getAttribute("aria-pressed")).toBe("false");
+    expect(haCard(card).getAttribute("aria-label")).toBe("Couch");
+    expect(q(card, ".icon-cell")?.dataset.colors).toBe("off");
+    expect(text(card, ".label")).toBe("");
+  });
+
+  it("an alarm flag that is on is red", async () => {
+    const card = await mount({ entity: "input_boolean.window_alarm", variant: "alarm" });
+    expect(haCard(card).className.trim()).toBe("alarm");
+    expect(q(card, ".icon-cell")?.dataset.colors).toBe("alarm");
+  });
+
+  it("a button has no on state and keeps the text colour", async () => {
+    const card = await mount({ entity: "button.chime", icon: "mdi:bell" });
+    expect(haCard(card).hasAttribute("aria-pressed")).toBe(false);
+    expect(q(card, ".icon-cell")?.dataset.colors).toBe("plain");
+    expect(q(card, "ha-icon")?.icon).toBe("mdi:bell");
+  });
+
+  it("a person at home shows their picture, their name above the state", async () => {
+    const card = await mount({ entity: "person.alex" });
+    expect(q(card, "img.picture")?.getAttribute("src")).toBe("/api/image/alex.png");
+    expect(text(card, ".label")).toBe("Alex");
+    expect(text(card, ".name")).toBe("Home");
+  });
+
+  it("is no button when it does nothing, like a person", async () => {
+    const card = await mount({ entity: "person.robin" }, makeHass([ROBIN]));
+    expect(text(card, ".name")).toBe("Not home");
+    expect(q(card, "ha-state-icon")).not.toBeNull();
+    const box = haCard(card);
+    expect(box.classList.contains("blocked")).toBe(true);
+    expect(box.hasAttribute("role")).toBe(false);
+    expect(box.hasAttribute("tabindex")).toBe(false);
+    expect(q(card, "ha-ripple")).toBeNull();
+  });
+
+  it("an icon spins while its rule holds", async () => {
+    const card = await mount({
+      entity: "fan.purifier",
+      icon_spin: [{ state: "on", duration: "2s" }],
+    });
+    const icon = q(card, ".icon");
+    expect(icon?.classList.contains("spin")).toBe(true);
+    expect(icon?.getAttribute("style")).toBe("--sbc-spin: 2s");
+  });
+
+  it("greys out while disabled_when holds; then only the details open", async () => {
+    const events = listen();
+    const card = await mount({
+      entity: "fan.purifier",
+      disabled_when: [{ entity: "input_boolean.guest", state: "off" }],
+      hold_action: { action: "more-info" },
+      double_tap_action: { action: "none" },
+    });
+    const box = haCard(card);
+    expect(box.classList.contains("disabled")).toBe(true);
+    expect(box.getAttribute("aria-disabled")).toBe("true");
+    press(card);
+    expect(events).toEqual([]);
+  });
+
+  it("an unavailable entity opens nothing but its details", async () => {
+    vi.useFakeTimers();
+    const events = listen();
+    const gone = entity("light.sofa", "unavailable", { friendly_name: "Sofa" });
+    const card = await mount(
+      { entity: "light.sofa", double_tap_action: { action: "none" } },
+      makeHass([gone]),
+    );
+    expect(q(card, ".icon-cell")?.dataset.colors).toBe("unavailable");
+    press(card);
+    expect(events).toEqual([]);
+    haCard(card).dispatchEvent(new PointerEvent("pointerdown", { button: 0 }));
+    vi.advanceTimersByTime(HOLD_MS);
+    expect(events.map((event) => event.type)).toEqual(["haptic", "hass-action"]);
+  });
+
+  it("a card without an entity shows its fallback icon", async () => {
+    const card = await mount({
+      name: "Remote",
+      tap_action: { action: "navigate", navigation_path: "/x" },
+    });
+    expect(q(card, "ha-icon")?.icon).toBe("mdi:gesture-tap-button");
+    expect(text(card, ".name")).toBe("Remote");
+  });
+});
+
+describe("a missing entity", () => {
+  it("shows a warning in place of the card, and says so once in the console", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const card = await mount({ entity: "light.gone" }, makeHass([], "de"));
+    expect(q(card, "ha-card.warning")?.getAttribute("role")).toBe("alert");
+    expect(text(card, "ha-card.warning")).toBe("Entität nicht gefunden: light.gone");
+    card.hass = makeHass([], "de");
+    await card.updateComplete;
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      "square-button-card: entity not found: light.gone",
+    );
+  });
+
+  it("in a condition: the card shows, the condition does not hold, the console says so", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const hass = makeHass([SOFA_ON]);
+    const card = await mount(
+      { entity: "light.sofa", active: [{ entity: "media_player.gone", state: "on" }] },
+      hass,
+    );
+    expect(haCard(card).className.trim()).toBe("normal");
+    card.hass = withStates(hass, entity("media_player.gone", "off"));
+    await card.updateComplete;
+    // Back again, and gone again: said again.
+    card.hass = hass;
+    await card.updateComplete;
+    expect(warn.mock.calls).toEqual([
+      ["square-button-card: entity not found: media_player.gone"],
+      ["square-button-card: entity not found: media_player.gone"],
+    ]);
+  });
+});
+
+describe("actions", () => {
+  it("a tap toggles the light through Home Assistant, with a haptic", async () => {
+    const events = listen();
+    const card = await mount({ entity: "light.sofa" });
+    press(card);
+    expect(events).toEqual([
+      { type: "haptic", detail: "medium" },
+      {
+        type: "hass-action",
+        detail: {
+          config: { entity: "light.sofa", tap_action: { action: "toggle" } },
+          action: "tap",
+        },
+      },
+    ]);
+  });
+
+  it("a hold on a dimmable light opens the brightness popup; closing it removes it", async () => {
+    vi.useFakeTimers();
+    const events = listen();
+    const card = await mount({ entity: "light.sofa", name: "Couch" });
+    haCard(card).dispatchEvent(new PointerEvent("pointerdown", { button: 0 }));
+    vi.advanceTimersByTime(HOLD_MS);
+    await card.updateComplete;
+    const popup = q(card, "square-button-card-popup");
+    expect(popup?.entityId).toBe("light.sofa");
+    expect(popup?.name).toBe("Couch");
+    expect(events.map((event) => event.type)).toEqual(["haptic"]);
+    popup?.dispatchEvent(new CustomEvent("closed"));
+    await card.updateComplete;
+    expect(q(card, "square-button-card-popup")).toBeNull();
+  });
+
+  it("names the popup after the light when the card has no name", async () => {
+    vi.useFakeTimers();
+    const card = await mount({ entity: "light.sofa" });
+    haCard(card).dispatchEvent(new PointerEvent("pointerdown", { button: 0 }));
+    vi.advanceTimersByTime(HOLD_MS);
+    await card.updateComplete;
+    expect(q(card, "square-button-card-popup")?.name).toBe("Sofa");
+
+    const bare = entity("light.bare", "on", {
+      brightness: 10,
+      supported_color_modes: ["brightness"],
+    });
+    const other = await mount({ entity: "light.bare" }, makeHass([bare]));
+    haCard(other).dispatchEvent(new PointerEvent("pointerdown", { button: 0 }));
+    vi.advanceTimersByTime(HOLD_MS);
+    await other.updateComplete;
+    expect(q(other, "square-button-card-popup")?.name).toBe("");
+  });
+
+  it("closes the popup when the card leaves the page", async () => {
+    vi.useFakeTimers();
+    const card = await mount({ entity: "light.sofa" });
+    haCard(card).dispatchEvent(new PointerEvent("pointerdown", { button: 0 }));
+    vi.advanceTimersByTime(HOLD_MS);
+    await card.updateComplete;
+    card.remove();
+    document.body.append(card);
+    await card.updateComplete;
+    expect(q(card, "square-button-card-popup")).toBeNull();
+  });
+
+  it("a double tap runs its own action", async () => {
+    vi.useFakeTimers();
+    const events = listen();
+    const card = await mount({
+      entity: "fan.purifier",
+      double_tap_action: { action: "perform-action", perform_action: "fan.set_preset_mode" },
+    });
+    for (let i = 0; i < 2; i++) {
+      haCard(card).dispatchEvent(new PointerEvent("pointerdown", { button: 0 }));
+      haCard(card).dispatchEvent(new PointerEvent("pointerup", { button: 0 }));
+    }
+    vi.advanceTimersByTime(1000);
+    expect(events[1]).toEqual({
+      type: "hass-action",
+      detail: {
+        config: {
+          entity: "fan.purifier",
+          double_tap_action: { action: "perform-action", perform_action: "fan.set_preset_mode" },
+        },
+        action: "double_tap",
+      },
+    });
+  });
+
+  it("does nothing for an action of none", async () => {
+    const events = listen();
+    const card = await mount({ entity: "light.sofa", tap_action: { action: "none" } });
+    press(card);
+    expect(events).toEqual([]);
+  });
+
+  it("does nothing before it has Home Assistant", () => {
+    const events = listen();
+    const card = document.createElement(CARD_TAG);
+    card.setConfig({ type: TYPE, entity: "light.sofa" });
+    document.body.append(card);
+    // The card has no ha-card yet: call the handler as a key would.
+    (card as unknown as { _run: (gesture: string) => void })._run("tap");
+    const empty = document.createElement(CARD_TAG);
+    (empty as unknown as { _run: (gesture: string) => void })._run("tap");
+    expect(events).toEqual([]);
+  });
+});
+
+describe("updates", () => {
+  it("renders again only when an entity it reads has changed", async () => {
+    const hass = makeHass([SOFA_ON, GUEST, TV]);
+    const card = await mount(
+      { entity: "light.sofa", active: [{ entity: "media_player.tv", state: "on" }] },
+      hass,
+    );
+    const render = vi.spyOn(card as unknown as { render: () => unknown }, "render");
+    card.hass = withStates(hass, entity("input_boolean.guest", "on"));
+    await card.updateComplete;
+    expect(render).not.toHaveBeenCalled();
+
+    card.hass = withStates(card.hass, entity("media_player.tv", "off"));
+    await card.updateComplete;
+    expect(render).toHaveBeenCalledOnce();
+    expect(haCard(card).className.trim()).toBe("normal");
+
+    // New state texts or another language: everything may read differently.
+    card.hass = { ...card.hass, formatEntityState: (stateObj) => stateObj.state };
+    await card.updateComplete;
+    card.hass = { ...card.hass, language: "de" };
+    await card.updateComplete;
+    card.hass = { ...card.hass, localize: (key) => key };
+    await card.updateComplete;
+    expect(render).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe("a timer", () => {
+  const running = (finishes_at: string) =>
+    entity("timer.pause", "active", {
+      friendly_name: "Pause",
+      duration: "0:10:00",
+      finishes_at,
+    });
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+
+  it("shows a running ring with the minutes left, and counts them down", async () => {
+    const card = await mount(
+      { entity: "timer.pause" },
+      makeHass([running("2026-12-20T12:05:30Z")]),
+    );
+    const left = q(card, "circle.left");
+    expect(left?.classList.contains("running")).toBe(true);
+    expect(left?.getAttribute("style")).toBe("--sbc-duration: 600s; --sbc-delay: -270s");
+    expect(text(card, ".minutes")).toBe("5");
+    expect(haCard(card).className.trim()).toBe("inverted");
+
+    vi.advanceTimersByTime(31_000);
+    await card.updateComplete;
+    expect(text(card, ".minutes")).toBe("4");
+    // The animation keeps its start: the ring is not restarted.
+    expect(q(card, "circle.left")?.getAttribute("style")).toContain("--sbc-delay: -270s");
+  });
+
+  it("starts the ring anew when the timer is restarted", async () => {
+    const hass = makeHass([running("2026-12-20T12:05:00Z")]);
+    const card = await mount({ entity: "timer.pause" }, hass);
+    card.hass = withStates(hass, running("2026-12-20T12:10:00Z"));
+    await card.updateComplete;
+    expect(q(card, "circle.left")?.getAttribute("style")).toContain("--sbc-delay: 0s");
+  });
+
+  it("shows a paused ring where it stopped, and no ring when idle or switched off", async () => {
+    const paused = entity("timer.pause", "paused", { duration: "0:10:00", remaining: "0:02:30" });
+    const card = await mount({ entity: "timer.pause" }, makeHass([paused]));
+    expect(q(card, "svg.ring")?.classList.contains("paused")).toBe(true);
+    expect(q(card, "circle.left")?.getAttribute("style")).toBe("stroke-dashoffset: 75");
+    expect(text(card, ".minutes")).toBe("2");
+
+    const idle = await mount({ entity: "timer.pause" }, makeHass([PAUSE_IDLE]));
+    expect(q(idle, "svg.ring")).toBeNull();
+
+    const off = await mount(
+      { entity: "timer.pause", timer_ring: false },
+      makeHass([running("2026-12-20T12:05:00Z")]),
+    );
+    expect(q(off, "svg.ring")).toBeNull();
+  });
+
+  it("stops counting when it leaves the page", async () => {
+    const card = await mount(
+      { entity: "timer.pause" },
+      makeHass([running("2026-12-20T12:05:30Z")]),
+    );
+    card.remove();
+    const update = vi.spyOn(card, "requestUpdate");
+    vi.advanceTimersByTime(120_000);
+    expect(update).not.toHaveBeenCalled();
+  });
+});
+
+describe("diagnostics", () => {
+  function clipboard(writeText: (text: string) => Promise<void>) {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  }
+
+  it("shows what the card sees, to copy", async () => {
+    vi.useFakeTimers();
+    const writeText = vi.fn(() => Promise.resolve());
+    clipboard(writeText);
+    const card = await mount({ entity: "light.sofa", debug: true });
+    expect(text(card, "ha-card.debug pre")).toContain("entity: light.sofa = on");
+    const button = q(card, "ha-card.debug button");
+    expect(button?.textContent.trim()).toBe("Copy");
+    button?.click();
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("light.sofa"));
+    await Promise.resolve();
+    await card.updateComplete;
+    expect(text(card, "ha-card.debug button")).toBe("Copied");
+    vi.advanceTimersByTime(2000);
+    await card.updateComplete;
+    expect(text(card, "ha-card.debug button")).toBe("Copy");
+  });
+
+  it("stays quiet without a clipboard, and shows for a missing entity too", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    clipboard(() => Promise.reject(new Error("no clipboard")));
+    const card = await mount({ entity: "light.gone", debug: true }, makeHass([]));
+    expect(q(card, "ha-card.warning")).not.toBeNull();
+    q(card, "ha-card.debug button")?.click();
+    await Promise.resolve();
+    await card.updateComplete;
+    expect(text(card, "ha-card.debug button")).toBe("Copy");
+    expect(warn).toHaveBeenCalled();
+  });
+});

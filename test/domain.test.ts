@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import { brightnessPercent, domainOf, hasBrightness, kindOf } from "../src/domain";
+import { watchedEntities } from "../src/watch";
+import { card, entity, PLAIN_LAMP, SOFA_OFF, SOFA_ON } from "./fixtures";
+
+describe("domain", () => {
+  it("domainOf", () => {
+    expect(domainOf("light.a")).toBe("light");
+    expect(domainOf(undefined)).toBe("");
+    expect(domainOf("nodot")).toBe("");
+  });
+
+  it.each([
+    [undefined, "trigger"],
+    ["scene.a", "trigger"],
+    ["input_button.a", "trigger"],
+    ["person.a", "presence"],
+    ["device_tracker.a", "presence"],
+    ["timer.a", "timer"],
+    ["light.a", "toggle"],
+    ["vacuum.a", "toggle"],
+  ])("%s is a %s", (id, kind) => {
+    expect(kindOf(id)).toBe(kind);
+  });
+
+  it("hasBrightness", () => {
+    expect(hasBrightness(SOFA_ON)).toBe(true);
+    expect(hasBrightness(PLAIN_LAMP)).toBe(false);
+    expect(hasBrightness(undefined)).toBe(false);
+    expect(hasBrightness(entity("switch.a", "on", { brightness: 3 }))).toBe(false);
+    // Very old lights report no colour modes, only the brightness.
+    expect(hasBrightness(entity("light.old", "on", { brightness: 3 }))).toBe(true);
+    expect(hasBrightness(entity("light.old", "off"))).toBe(false);
+  });
+
+  it("brightnessPercent rounds as the old template did", () => {
+    expect(brightnessPercent(SOFA_ON)).toBe(50);
+    expect(brightnessPercent(entity("light.a", "on", { brightness: 255 }))).toBe(100);
+    expect(brightnessPercent(entity("light.a", "on", { brightness: 1 }))).toBe(0);
+    expect(brightnessPercent(SOFA_OFF)).toBeUndefined();
+    expect(brightnessPercent(undefined)).toBeUndefined();
+  });
+});
+
+describe("watchedEntities", () => {
+  it("lists the card's entity and every entity in a condition, once", () => {
+    expect(
+      watchedEntities(
+        card({
+          entity: "fan.a",
+          active: [{ entity: "media_player.tv", state: "x" }],
+          disabled_when: [{ state: "off" }],
+          icons: [{ entity: "humidifier.a", state: "x", icon: "mdi:a" }],
+          icon_spin: [{ entity: "sensor.speed", state: "1", duration: 2 }],
+        }),
+      ),
+    ).toEqual(["fan.a", "media_player.tv", "humidifier.a", "sensor.speed"]);
+  });
+
+  it("is empty without entity", () => {
+    expect(watchedEntities(card({ entity: "" }))).toEqual([]);
+  });
+});

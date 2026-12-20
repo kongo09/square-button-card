@@ -1,0 +1,185 @@
+// The editor element: the form of editor.ts, shown with Home Assistant's
+// form element.
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { FormSchema } from "../src/editor";
+import { EDITOR_TAG, loadForm, type SquareButtonCardEditor } from "../src/editor-element";
+import { CARD_TAG, SquareButtonCard } from "../src/square-button-card";
+import type { HomeAssistant, SquareButtonCardConfig } from "../src/types";
+import { makeHass } from "./fixtures";
+
+const TYPE = `custom:${CARD_TAG}`;
+
+/** Home Assistant's form element, as far as the editor sets it. */
+type Form = HTMLElement & {
+  hass: HomeAssistant;
+  data: Record<string, unknown>;
+  schema: readonly FormSchema[];
+  computeLabel: (schema: FormSchema) => string | undefined;
+  computeHelper: (schema: FormSchema) => string | undefined;
+};
+
+async function mount(hass: HomeAssistant, config: Partial<SquareButtonCardConfig> = {}) {
+  const editor = document.createElement(EDITOR_TAG);
+  editor.hass = hass;
+  editor.setConfig({ type: TYPE, entity: "light.sofa", ...config });
+  document.body.append(editor);
+  await editor.updateComplete;
+  return editor;
+}
+
+const formOf = (editor: SquareButtonCardEditor) => {
+  const form = editor.shadowRoot?.querySelector<Form>("ha-form");
+  if (!form) throw new Error("no form");
+  return form;
+};
+
+const flat = (schema: readonly FormSchema[]): FormSchema[] =>
+  schema.flatMap((item) => (item.schema ? flat(item.schema) : [item]));
+
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.unstubAllGlobals();
+  delete (window as { loadCardHelpers?: unknown }).loadCardHelpers;
+});
+
+describe("editor element", () => {
+  it("is what the card hands to Home Assistant", async () => {
+    const editor = await SquareButtonCard.getConfigElement();
+    expect(editor.localName).toBe(EDITOR_TAG);
+    expect(customElements.get(EDITOR_TAG)).toBeDefined();
+  });
+
+  it("shows nothing until it has the config and Home Assistant", async () => {
+    const editor = document.createElement(EDITOR_TAG);
+    document.body.append(editor);
+    await editor.updateComplete;
+    expect(editor.shadowRoot?.querySelector("ha-form")).toBeNull();
+    editor.setConfig({ type: TYPE, entity: "light.sofa" });
+    await editor.updateComplete;
+    expect(editor.shadowRoot?.querySelector("ha-form")).toBeNull();
+  });
+
+  it("hands the form data and the form to Home Assistant's form element", async () => {
+    const hass = { ...makeHass([], "de"), localize: (key: string) => `ha:${key}` };
+    const editor = await mount(hass, { name: "Sofa" });
+    const form = formOf(editor);
+    expect(form.hass).toBe(hass);
+    expect(form.data).toEqual({
+      type: TYPE,
+      entity: "light.sofa",
+      name: "Sofa",
+      timer_ring: true,
+      variant: "default",
+    });
+    expect(form.computeLabel({ name: "variant" })).toBe("Stil");
+    // Fields without a word of the card's own get Home Assistant's.
+    expect(form.computeLabel({ name: "tap_action" })).toBe(
+      "ha:ui.panel.lovelace.editor.card.generic.tap_action",
+    );
+    expect(form.computeHelper({ name: "variant" })).toBe(
+      "Wie die Karte aussieht, wenn sie an ist.",
+    );
+  });
+
+  it("builds the form anew only when the language or the entity's domain changes", async () => {
+    const hass = makeHass();
+    const editor = await mount(hass);
+    const before = formOf(editor).schema;
+
+    editor.setConfig({ type: TYPE, entity: "light.desk", name: "Desk" });
+    editor.hass = { ...hass };
+    await editor.updateComplete;
+    expect(formOf(editor).schema).toBe(before);
+
+    editor.setConfig({ type: TYPE, entity: "timer.pause" });
+    await editor.updateComplete;
+    expect(formOf(editor).schema).not.toBe(before);
+    expect(flat(formOf(editor).schema).map((item) => item.name)).toContain("timer_ring");
+
+    const timer = formOf(editor).schema;
+    editor.hass = { ...hass, language: "de" };
+    await editor.updateComplete;
+    expect(formOf(editor).schema).not.toBe(timer);
+
+    editor.hass = { ...hass, language: undefined };
+    editor.setConfig({ type: TYPE });
+    await editor.updateComplete;
+    expect(formOf(editor).computeLabel({ name: "entity" })).toBe(
+      "ui.panel.lovelace.editor.card.generic.entity",
+    );
+  });
+
+  it("passes a change on as the new config, and keeps the form's event inside", async () => {
+    const editor = await mount(makeHass(), { label: "" });
+    const changes: unknown[] = [];
+    const outer: Event[] = [];
+    document.body.addEventListener("config-changed", (event) => {
+      changes.push((event as CustomEvent).detail);
+    });
+    document.body.addEventListener("value-changed", (event) => outer.push(event));
+
+    const value = { type: TYPE, entity: "light.sofa", label: "", variant: "default", name: "" };
+    formOf(editor).dispatchEvent(
+      new CustomEvent("value-changed", { detail: { value }, bubbles: true, composed: true }),
+    );
+    expect(changes).toEqual([{ config: { type: TYPE, entity: "light.sofa", label: "" } }]);
+    expect(outer).toEqual([]);
+  });
+
+  it("refuses a config the form would damage, so Home Assistant shows YAML", () => {
+    const editor = document.createElement(EDITOR_TAG);
+    expect(() => {
+      editor.setConfig({ type: TYPE, variant: "loud" } as unknown as SquareButtonCardConfig);
+    }).toThrow('"variant" must be one of');
+  });
+});
+
+describe("loading Home Assistant's form element", () => {
+  /** A customElements registry that knows the given elements. */
+  function registry(known: Record<string, unknown>) {
+    vi.stubGlobal("customElements", { get: (name: string) => known[name] });
+    return known;
+  }
+
+  const setHelpers = (helpers: unknown) => {
+    (window as { loadCardHelpers?: unknown }).loadCardHelpers = helpers;
+  };
+
+  it("does nothing when the form element is there", async () => {
+    const getConfigElement = vi.fn();
+    registry({ "ha-form": {}, "hui-button-card": { getConfigElement } });
+    await loadForm();
+    expect(getConfigElement).not.toHaveBeenCalled();
+  });
+
+  it("asks the button card for its editor, which brings the form element", async () => {
+    const getConfigElement = vi.fn(() => Promise.resolve());
+    registry({ "hui-button-card": { getConfigElement } });
+    await loadForm();
+    expect(getConfigElement).toHaveBeenCalledOnce();
+  });
+
+  it("has Home Assistant load the button card first when it is not there", async () => {
+    const getConfigElement = vi.fn();
+    const known = registry({});
+    const createCardElement = vi.fn(() => {
+      known["hui-button-card"] = { getConfigElement };
+    });
+    setHelpers(() => Promise.resolve({ createCardElement }));
+    await loadForm();
+    expect(createCardElement).toHaveBeenCalledExactlyOnceWith({ type: "button" });
+    expect(getConfigElement).toHaveBeenCalledOnce();
+  });
+
+  it("gives up quietly when nothing helps", async () => {
+    registry({});
+    await expect(loadForm()).resolves.toBeUndefined();
+    setHelpers(() => Promise.resolve({}));
+    await expect(loadForm()).resolves.toBeUndefined();
+    setHelpers(() => Promise.reject(new Error("not loaded")));
+    await expect(loadForm()).resolves.toBeUndefined();
+    registry({ "hui-button-card": {} });
+    await expect(loadForm()).resolves.toBeUndefined();
+  });
+});

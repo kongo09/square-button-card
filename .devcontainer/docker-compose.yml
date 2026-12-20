@@ -1,0 +1,47 @@
+name: square-button-card
+
+# Ports differ from the sibling cards' containers (8123, 8124, 5173, 5174), so
+# all of them can run at the same time.
+
+services:
+  dev:
+    image: mcr.microsoft.com/devcontainers/typescript-node:22
+    user: node
+    working_dir: /workspace
+    # node_modules is a named volume (Linux binaries stay out of the Windows
+    # folder); a fresh volume belongs to root, so hand the volumes to the node user.
+    command: bash -c "sudo chown node:node /workspace/node_modules /ha-vendor && sleep infinity"
+    volumes:
+      - ..:/workspace:cached
+      - node_modules:/workspace/node_modules
+      # Third-party frontend files for the test Home Assistant: "npm run
+      # ha:onboard" downloads the kongo09 icon pack into it. Nothing of it is
+      # kept in the repository.
+      - ha_vendor:/ha-vendor
+    ports:
+      # The local preview page (npm run demo). Local only.
+      - "127.0.0.1:5175:5173"
+
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Berlin
+    ports:
+      # Local only: the test instance trusts its network and has a known password.
+      - "127.0.0.1:8125:8123"
+    volumes:
+      # State (users, registries) lives in the volume; the repository only
+      # holds the configuration and stays clean.
+      - ha_config:/config
+      - ../dev/ha/configuration.yaml:/config/configuration.yaml:ro
+      - ../dev/ha/dashboards:/config/dashboards:ro
+      # The built card at /local/card/square-button-card.js, and the icon
+      # pack at /local/vendor/hass-kongo09-icons.js.
+      - ../dist:/config/www/card:ro
+      - ha_vendor:/config/www/vendor:ro
+
+volumes:
+  node_modules:
+  ha_config:
+  ha_vendor:
