@@ -4,6 +4,12 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
+## Unreleased
+
+- Fixed: an entry in a list of the visual editor that still lacks its state, icon or
+  duration no longer replaces the whole form with YAML. The form stays, and the preview
+  says what the entry needs.
+
 ## 0.3.0
 
 - Changed: the card needs Home Assistant 2025.8 or later. On older versions the visual

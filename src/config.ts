@@ -35,7 +35,12 @@ export function parseSeconds(value: unknown): number | undefined {
   return number > 0 ? number : undefined;
 }
 
-function conditionProblem(item: unknown, option: string, index: number): ConfigProblem | undefined {
+function conditionProblem(
+  item: unknown,
+  option: string,
+  index: number,
+  complete: boolean,
+): ConfigProblem | undefined {
   const values = { option, index: String(index + 1) };
   if (!isObject(item)) return { key: "error.condition", values };
   if (item.condition !== undefined && item.condition !== "state") {
@@ -46,7 +51,7 @@ function conditionProblem(item: unknown, option: string, index: number): ConfigP
       return { key: "error.condition", values };
     }
   }
-  if (item.state === undefined && item.state_not === undefined) {
+  if (complete && item.state === undefined && item.state_not === undefined) {
     return { key: "error.condition_state", values };
   }
   for (const key of ["state", "state_not"] as const) {
@@ -60,22 +65,27 @@ function conditionProblem(item: unknown, option: string, index: number): ConfigP
 function listProblem(
   config: Record<string, unknown>,
   option: string,
+  complete: boolean,
   extra?: (item: Record<string, unknown>, index: number) => ConfigProblem | undefined,
 ): ConfigProblem | undefined {
   const list = config[option];
   if (list === undefined) return undefined;
   if (!Array.isArray(list)) return { key: "error.list", values: { option } };
   for (const [index, item] of list.entries()) {
-    const problem = conditionProblem(item, option, index);
+    const problem = conditionProblem(item, option, index, complete);
     if (problem) return problem;
-    const more = extra?.(item as Record<string, unknown>, index);
+    const more = complete ? extra?.(item as Record<string, unknown>, index) : undefined;
     if (more) return more;
   }
   return undefined;
 }
 
-/** What is wrong with a configuration, or undefined when nothing is. */
-export function configProblem(config: unknown): ConfigProblem | undefined {
+/**
+ * What is wrong with a configuration, or undefined when nothing is. With
+ * `complete: false`, an entry of a list may still lack what it needs (a state,
+ * an icon, a duration): the visual editor shows such an entry as it is.
+ */
+export function configProblem(config: unknown, complete = true): ConfigProblem | undefined {
   if (!isObject(config)) return { key: "error.config", values: {} };
   for (const option of TEXTS) {
     if (config[option] !== undefined && typeof config[option] !== "string") {
@@ -104,16 +114,16 @@ export function configProblem(config: unknown): ConfigProblem | undefined {
     }
   }
   for (const option of CONDITION_LISTS) {
-    const problem = listProblem(config, option);
+    const problem = listProblem(config, option, complete);
     if (problem) return problem;
   }
-  const iconProblem = listProblem(config, "icons", (item, index) =>
+  const iconProblem = listProblem(config, "icons", complete, (item, index) =>
     typeof item.icon === "string" && item.icon !== ""
       ? undefined
       : { key: "error.icon_rule", values: { option: "icons", index: String(index + 1) } },
   );
   if (iconProblem) return iconProblem;
-  return listProblem(config, "icon_spin", (item, index) =>
+  return listProblem(config, "icon_spin", complete, (item, index) =>
     parseSeconds(item.duration) === undefined
       ? { key: "error.spin_rule", values: { option: "icon_spin", index: String(index + 1) } }
       : undefined,

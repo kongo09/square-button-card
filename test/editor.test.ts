@@ -190,8 +190,53 @@ describe("assertConfig", () => {
       assertConfig({ entity: "light.a" });
     }).not.toThrow();
     expect(() => {
-      assertConfig({ entity: "light.a", icons: [{ state: "on" }] });
-    }).toThrow('Entry 1 of "icons" needs an "icon".');
+      assertConfig({ entity: "light.a", icons: "mdi:fan" });
+    }).toThrow('"icons" must be a list.');
+    expect(() => {
+      assertConfig({ entity: "light.a", active: [{ condition: "numeric_state", above: 3 }] });
+    }).toThrow('Entry 1 of "active": only state conditions are supported.');
+  });
+
+  it("accepts an entry the form shows half filled in: the preview names what is missing", () => {
+    expect(() => {
+      assertConfig({
+        entity: "fan.a",
+        icons: [
+          { state: "on", icon: "mdi:fan" },
+          { icon: "mdi:fan-off", entity: "fan.a" },
+        ],
+        active: [{ attribute: "mode" }],
+        disabled_when: [{ entity: "switch.b" }],
+        icon_spin: [{ state: "on" }, { state: "on", duration: "fast" }],
+      });
+    }).not.toThrow();
+    // Not even the first entry hides a later one the form would damage.
+    expect(() => {
+      assertConfig({ entity: "fan.a", icons: [{ icon: "mdi:fan" }, "mdi:fan-off"] });
+    }).toThrow('Entry 2 of "icons" is not a valid condition');
+  });
+
+  it("takes whatever the form sends while an entry is half filled in", () => {
+    // What the form's fields send when they are emptied or not touched yet.
+    const blank = { entity: "", attribute: "", state: [], state_not: [""] };
+    const data = {
+      entity: "fan.a",
+      name: "",
+      icon: "",
+      label: "",
+      variant: undefined,
+      show_state: false,
+      hold: "none",
+      tap_action: { action: "perform-action" },
+      double_tap_action: undefined,
+      active: [blank],
+      disabled_when: [blank, { ...blank, state: ["on"] }],
+      icons: [{ ...blank, icon: "" }, { icon: "mdi:fan" }],
+      icon_spin: [{ ...blank, duration: "" }, { duration: "2" }],
+    };
+    expect(() => {
+      assertConfig(fromFormData(data) as unknown as Record<string, unknown>);
+    }).not.toThrow();
   });
 });
 

@@ -199,9 +199,13 @@ export function fromFormData(
   return config as unknown as SquareButtonCardConfig;
 }
 
-/** Throws for a config the form would damage: Home Assistant then shows YAML. */
+/**
+ * Throws for a config the form would damage: Home Assistant then shows YAML.
+ * An entry that only lacks a state, an icon or a duration is not one of them:
+ * the form shows it for completing, and the preview names what is missing.
+ */
 export function assertConfig(config: Record<string, unknown>): void {
-  const problem = configProblem(config);
+  const problem = configProblem(config, false);
   if (problem) throw new Error(localize(problem.key, pageLanguage(), problem.values));
 }
 
