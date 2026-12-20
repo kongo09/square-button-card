@@ -4,6 +4,13 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
+## 0.2.1
+
+- Changed: every icon sits lower by the small margin Material icons keep around their
+  drawing, so the icon's whole square starts as far from the top as the text from the
+  left. An icon that draws beyond that margin, such as `mdi:motion-sensor`, no longer
+  touches the top. On a small card the icon gets smaller instead of running into the text.
+
 ## 0.2.0
 
 - New: `info` sets the line above a light's name: the brightness as before, how many

@@ -84,10 +84,12 @@ export const cardStyles = css`
 
   /*
    * The icon's square is 47 % of the card's width, as on the old card.
-   * Material icons draw inside the middle 20 of their 24 units (the keyline);
-   * that drawing area starts where the text starts, and as far from the top as
-   * from the left. Pictures and the timer ring fill the whole square, margin
-   * included, like an icon drawn to its edges.
+   * Material icons draw inside the middle 20 of their 24 units (the keyline).
+   * On the left, that drawing area starts where the text starts. At the top,
+   * the whole square starts as far down as the text starts from the left, so
+   * an icon that reaches beyond the keyline at the top keeps its distance too.
+   * Pictures and the timer ring fill the whole square, margin included, like
+   * an icon drawn to its edges.
    */
   .icon-cell {
     --sbc-icon: 47cqi;
@@ -97,11 +99,15 @@ export const cardStyles = css`
     justify-self: start;
     margin-left: calc(var(--sbc-inset) - var(--sbc-keyline));
     /* The card's own top padding (4 %) is already above the row. */
-    margin-top: calc(var(--sbc-inset) - var(--sbc-keyline) - 4cqi);
-    width: var(--sbc-icon);
+    --sbc-top: calc(var(--sbc-inset) - 4cqi);
+    margin-top: var(--sbc-top);
     height: var(--sbc-icon);
-    /* A small card has less room above the text: the icon gives way. */
-    max-height: 100%;
+    aspect-ratio: 1;
+    /*
+     * A small card has less room above the text: the icon gives way, and stays
+     * square and at the left.
+     */
+    max-height: calc(100% - var(--sbc-top));
     display: flex;
     align-items: center;
     justify-content: center;

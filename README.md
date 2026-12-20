@@ -390,6 +390,12 @@ The card's file is not loaded. Reload the browser page; in the Home Assistant ap
 and reopen the app. If it stays, check under **Settings** > **Dashboards** > **Resources**
 that the card is listed.
 
+**After an update, the phone still shows the old card**
+The Home Assistant app keeps its own copy of the dashboard's files, including the card and
+the icon pack. A sign is a card that looks as before the update, or two-tone icons drawn in
+one colour. In the app, go to **Settings** > **Companion app** > **Debugging** and choose
+**Reset frontend cache**, then reopen the dashboard.
+
 **The card says "Entity not found"**
 The entity in the card's settings no longer exists, for example after it was renamed. Edit
 the card and choose the entity again. If an entity in a condition is missing, the card still
