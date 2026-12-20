@@ -89,6 +89,21 @@ template:
           target:
             entity_id: input_boolean.plain_lamp_power
 
+# A light group of dimmable lights and one without brightness: its brightness
+# is the average of the dimmable ones that are on (info: count).
+light:
+  - platform: group
+    name: Every light
+    unique_id: every_light
+    entities:
+      - light.bed_light
+      - light.ceiling_lights
+      - light.kitchen_lights
+      - light.office_rgbw_lights
+      - light.living_room_rgbww_lights
+      - light.entrance_color_white_lights
+      - light.plain_lamp
+
 # Persons have no tracker here. Their state is set through the REST API
 # (POST /api/states/person.alex), which is enough for a card that only reads it.
 person:

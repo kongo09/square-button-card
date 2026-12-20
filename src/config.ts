@@ -10,6 +10,7 @@ export interface ConfigProblem {
 }
 
 export const VARIANTS = ["default", "alarm", "neutral"] as const;
+export const LIGHT_INFOS = ["brightness", "count", "none"] as const;
 export const GESTURES: readonly Gesture[] = ["tap", "hold", "double_tap"];
 export const CONDITION_LISTS = ["active", "disabled_when"] as const;
 
@@ -91,6 +92,9 @@ export function configProblem(config: unknown): ConfigProblem | undefined {
   }
   if (config.variant !== undefined && !(VARIANTS as readonly unknown[]).includes(config.variant)) {
     return { key: "error.variant", values: { values: VARIANTS.join(", ") } };
+  }
+  if (config.info !== undefined && !(LIGHT_INFOS as readonly unknown[]).includes(config.info)) {
+    return { key: "error.info", values: { values: LIGHT_INFOS.join(", ") } };
   }
   for (const gesture of GESTURES) {
     const option = `${gesture}_action`;

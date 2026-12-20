@@ -5,14 +5,16 @@
 
 import { LitElement, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
-import { domainOf } from "./domain";
+import { domainOf, hasBrightness } from "./domain";
 import {
   assertConfig,
   computeHelper,
   computeLabel,
   configSchema,
   fromFormData,
+  holdChoice,
   toFormData,
+  type FormContext,
   type FormSchema,
 } from "./editor";
 import type { HomeAssistant, SquareButtonCardConfig } from "./types";
@@ -52,6 +54,9 @@ export class SquareButtonCardEditor extends LitElement {
 
   @state() private _config?: SquareButtonCardConfig;
 
+  /** "Custom action" is chosen for the hold, perhaps before an action is set. */
+  @state() private _customHold = false;
+
   private _form?: { key: string; schema: FormSchema[] };
 
   /** Throws for a config the form would damage: Home Assistant then shows YAML. */
@@ -60,18 +65,34 @@ export class SquareButtonCardEditor extends LitElement {
     this._config = config;
   }
 
-  /** The same schema object until the language or the entity's domain changes. */
+  /** Whether the card's light can be dimmed, and whether a custom hold is chosen. */
+  private _context(): FormContext {
+    const entity = this._config?.entity || undefined;
+    const dimmable = hasBrightness(entity === undefined ? undefined : this.hass?.states[entity]);
+    return { dimmable, customHold: this._customHold };
+  }
+
+  /**
+   * The same schema object until the language, the entity's domain, whether it
+   * can be dimmed, or whether the hold's action field shows changes.
+   */
   private _schema(language: string | undefined, entity: string | undefined): FormSchema[] {
-    const key = `${language ?? ""}|${domainOf(entity || undefined)}`;
+    const context = this._context();
+    const custom = holdChoice(this._config?.hold_action, context) === "custom";
+    const key = `${language ?? ""}|${domainOf(entity || undefined)}|${String(context.dimmable)}|${String(custom)}`;
     if (this._form?.key !== key) {
-      this._form = { key, schema: configSchema(language, entity) };
+      this._form = {
+        key,
+        schema: configSchema(language, entity, { dimmable: context.dimmable, customHold: custom }),
+      };
     }
     return this._form.schema;
   }
 
   private readonly _changed = (event: CustomEvent<{ value: Record<string, unknown> }>): void => {
     event.stopPropagation();
-    const config = fromFormData(event.detail.value, this._config);
+    this._customHold = event.detail.value.hold === "custom";
+    const config = fromFormData(event.detail.value, this._config, this._context());
     this.dispatchEvent(
       new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }),
     );
@@ -90,7 +111,7 @@ export class SquareButtonCardEditor extends LitElement {
     return html`
       <ha-form
         .hass=${this.hass}
-        .data=${toFormData(this._config)}
+        .data=${toFormData(this._config, this._context())}
         .schema=${this._schema(this.hass.language, this._config.entity)}
         .computeLabel=${this._label}
         .computeHelper=${this._helper}

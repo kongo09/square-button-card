@@ -43,6 +43,17 @@ views:
             entity: light.living_room_rgbww_lights
             name: All lamps
             icon: kongo09:lightbulb-group
+          - type: custom:square-button-card
+            entity: light.every_light
+            name: Group, brightness
+            icon: kongo09:lightbulb-group
+          - type: custom:square-button-card
+            entity: light.every_light
+            name: Group, count
+            icon: kongo09:lightbulb-group
+            info: count
+            hold_action:
+              action: more-info
       - type: grid
         cards:
           - type: heading

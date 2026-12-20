@@ -1,7 +1,8 @@
 // The popup with the big brightness slider (spec 3.4). The browser's own
 // <dialog> brings the top layer, the backdrop, Escape and the focus trap; this
-// adds closing by a tap outside and by a swipe down. The slider is the card's
-// own, so it looks the same on every Home Assistant version.
+// adds closing by a tap outside and by a swipe down. On a phone it fills the
+// screen and shows a close button. The slider is the card's own, so it looks
+// the same on every Home Assistant version.
 
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { property, query, state } from "lit/decorators.js";
@@ -54,6 +55,7 @@ export class SquareButtonCardPopup extends LitElement {
 
   private _dragging = false;
   private _swipeStart?: number;
+  private _backdropPressed = false;
   private _keyTimer?: ReturnType<typeof setTimeout>;
 
   static override styles = css`
@@ -127,6 +129,81 @@ export class SquareButtonCardPopup extends LitElement {
       height: auto;
       clip-path: none;
     }
+
+    /*
+     * On a phone the popup fills the screen, as Home Assistant's own dialogs
+     * do (same breakpoint). There is no outside left to tap: the close button
+     * shows.
+     */
+    @media all and (max-width: 450px), all and (max-height: 500px) {
+      dialog {
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+        max-width: none;
+        max-height: none;
+        margin: 0;
+      }
+      .panel {
+        box-sizing: border-box;
+        position: relative;
+        width: 100%;
+        height: 100%;
+        justify-content: center;
+        border-radius: 0;
+        padding: 24px 24px calc(72px + env(safe-area-inset-bottom, 0px));
+      }
+      .close,
+      .close:focus-visible {
+        position: absolute;
+        right: 16px;
+        bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip-path: none;
+        padding: 10px 16px;
+        border: none;
+        border-radius: 20px;
+        background: none;
+        color: var(--primary-color);
+        font: inherit;
+        font-weight: 500;
+        cursor: pointer;
+      }
+    }
+
+    /*
+     * A phone on its side: name and value go left of the slider, so the
+     * slider keeps its direction and gets nearly the full height.
+     */
+    @media all and (max-height: 500px) and (orientation: landscape) {
+      .panel {
+        display: grid;
+        grid-template-columns: auto auto;
+        grid-template-rows: 1fr auto auto 1fr;
+        grid-template-areas: ". slider" "name slider" "value slider" ". slider";
+        align-content: center;
+        justify-content: center;
+        align-items: center;
+        gap: 12px 32px;
+        padding: 24px max(24px, env(safe-area-inset-right, 0px)) 24px
+          max(24px, env(safe-area-inset-left, 0px));
+      }
+      .name {
+        grid-area: name;
+        justify-self: end;
+      }
+      .value {
+        grid-area: value;
+        justify-self: end;
+      }
+      .slider {
+        grid-area: slider;
+        height: min(360px, calc(100vh - 48px));
+        height: min(360px, calc(100dvh - 48px));
+      }
+    }
   `;
 
   /** The brightness the slider shows. */
@@ -147,6 +224,7 @@ export class SquareButtonCardPopup extends LitElement {
     if (!dialog) return;
     if (this.open && !dialog.open) {
       this._moving = undefined;
+      this._backdropPressed = false;
       dialog.showModal();
       dialog.querySelector<HTMLElement>(".slider")?.focus();
     } else if (!this.open && dialog.open) {
@@ -211,9 +289,20 @@ export class SquareButtonCardPopup extends LitElement {
     }, KEY_COMMIT_MS);
   };
 
-  /** A tap on the backdrop: the dialog itself, outside its panel. */
+  /** Where the last press began: on the backdrop, the dialog itself outside its panel. */
+  private readonly _dialogDown = (event: PointerEvent): void => {
+    this._backdropPressed = event.target === this._dialog;
+  };
+
+  /**
+   * A tap on the backdrop closes. Only one that began there: on a touch screen
+   * the finger that held the card lifts over the backdrop, and the browser
+   * clicks there.
+   */
   private readonly _dialogClick = (event: MouseEvent): void => {
-    if (event.target === this._dialog) this._close();
+    const pressed = this._backdropPressed;
+    this._backdropPressed = false;
+    if (pressed && event.target === this._dialog) this._close();
   };
 
   private readonly _panelDown = (event: PointerEvent): void => {
@@ -243,7 +332,12 @@ export class SquareButtonCardPopup extends LitElement {
     const label = localize("popup.brightness", language, { name: this.name });
     const text = formatPercent(value, language);
     return html`
-      <dialog aria-label=${label} @click=${this._dialogClick} @cancel=${this._cancel}>
+      <dialog
+        aria-label=${label}
+        @pointerdown=${this._dialogDown}
+        @click=${this._dialogClick}
+        @cancel=${this._cancel}
+      >
         ${
           this.open
             ? html`

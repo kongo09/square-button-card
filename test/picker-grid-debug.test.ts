@@ -82,7 +82,7 @@ describe("debugText", () => {
       'icons[1]: fan.purifier[preset_mode] = speed_2, state "speed_2": yes',
       'icon_spin[1]: fan.purifier = on, state "on": yes',
       'tap_action: {"action":"toggle"}',
-      'hold_action: {"action":"more-info"}',
+      'hold_action: {"action":"none"}',
       'double_tap_action: {"action":"none"}',
     ]);
   });

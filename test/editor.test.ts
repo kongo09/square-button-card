@@ -23,11 +23,27 @@ describe("toFormData", () => {
       entity: "light.sofa",
       timer_ring: true,
       variant: "default",
+      info: "brightness",
+      hold: "none",
     });
-    expect(toFormData(card({ timer_ring: false, variant: "alarm" }))).toMatchObject({
+    expect(toFormData(card({ timer_ring: false, variant: "alarm", info: "count" }))).toMatchObject({
       timer_ring: false,
       variant: "alarm",
+      info: "count",
     });
+  });
+
+  it("shows the hold as a choice: the slider by default only for a light that can be dimmed", () => {
+    const hold = (hold_action?: { action: string; [key: string]: unknown }, dimmable = false) =>
+      toFormData(card({ entity: "light.a", hold_action }), { dimmable }).hold;
+    expect(hold(undefined, true)).toBe("dimmer");
+    expect(hold(undefined)).toBe("none");
+    expect(hold({ action: "brightness-popup" })).toBe("dimmer");
+    expect(hold({ action: "more-info" }, true)).toBe("info");
+    expect(hold({ action: "none" }, true)).toBe("none");
+    expect(hold({ action: "navigate", navigation_path: "/a" })).toBe("custom");
+    // Chosen in the form before an action is set.
+    expect(toFormData(card({}), { dimmable: false, customHold: true }).hold).toBe("custom");
   });
 
   it("shows every state of a list entry as a list of texts", () => {
@@ -62,6 +78,8 @@ describe("fromFormData", () => {
         icon: undefined,
         variant: "default",
         timer_ring: true,
+        info: "brightness",
+        hold: "none",
         active: [],
         icons: undefined,
         disabled_when: "x",
@@ -86,6 +104,47 @@ describe("fromFormData", () => {
     expect(
       fromFormData({ entity: "light.a", timer_ring: true }, card({ timer_ring: false })),
     ).toEqual({ entity: "light.a", timer_ring: false });
+    // On by default: not written out, unless the config had it.
+    expect(fromFormData({ entity: "timer.pause", timer_ring: true })).toEqual({
+      entity: "timer.pause",
+    });
+    expect(
+      fromFormData({ entity: "timer.pause", timer_ring: true }, card({ timer_ring: true })),
+    ).toEqual({ entity: "timer.pause", timer_ring: true });
+  });
+
+  it("keeps the line above the name for a light only", () => {
+    expect(fromFormData({ entity: "light.all", info: "count" })).toEqual({
+      entity: "light.all",
+      info: "count",
+    });
+    expect(fromFormData({ entity: "light.all", info: "brightness" })).toEqual({
+      entity: "light.all",
+    });
+    expect(
+      fromFormData({ entity: "switch.a", info: "brightness" }, card({ info: "none" })),
+    ).toEqual({ entity: "switch.a", info: "none" });
+  });
+
+  it("turns the hold choice into the hold action; the entity's default is left out", () => {
+    const dimmable = { dimmable: true };
+    const hold = (data: Record<string, unknown>, context = dimmable, previous = card({})) =>
+      fromFormData({ entity: "light.a", ...data }, previous, context).hold_action;
+    expect(hold({ hold: "dimmer" })).toBeUndefined();
+    expect(hold({ hold: "none" }, { dimmable: false })).toBeUndefined();
+    expect(hold({ hold: "none" })).toEqual({ action: "none" });
+    expect(hold({ hold: "info" })).toEqual({ action: "more-info" });
+    expect(hold({ hold: "dimmer" }, { dimmable: false })).toEqual({ action: "brightness-popup" });
+    // The default stays written out when the config had a hold action.
+    expect(hold({ hold: "dimmer" }, dimmable, card({ hold_action: { action: "none" } }))).toEqual({
+      action: "brightness-popup",
+    });
+    // Custom: the action field's, or nothing yet.
+    const navigate = { action: "navigate", navigation_path: "/a" };
+    expect(hold({ hold: "custom", hold_action: navigate })).toBe(navigate);
+    expect(hold({ hold: "custom" })).toBeUndefined();
+    // Without a choice, the action field as it is.
+    expect(hold({ hold_action: navigate })).toBe(navigate);
   });
 
   it("turns one state back into one text, and drops empty ones", () => {
@@ -144,10 +203,11 @@ describe("configSchema", () => {
       "name",
       "icon",
       "label",
+      "info",
       "variant",
       "show_state",
       "tap_action",
-      "hold_action",
+      "hold",
       "double_tap_action",
       "active",
       "disabled_when",
@@ -167,6 +227,44 @@ describe("configSchema", () => {
     expect(names(configSchema("en", "timer.pause"))).toContain("timer_ring");
     expect(names(configSchema("en", ""))).not.toContain("timer_ring");
     expect(names(configSchema("en", undefined))).not.toContain("timer_ring");
+  });
+
+  it("offers the hold choices, the slider only for a light that can be dimmed", () => {
+    const options = (context: { dimmable: boolean; customHold?: boolean }) => {
+      const hold = flat(configSchema("de", "light.a", context)).find(
+        (item) => item.name === "hold",
+      );
+      return (hold?.selector?.select as { options: { value: string; label: string }[] }).options;
+    };
+    expect(options({ dimmable: true })).toEqual([
+      { value: "dimmer", label: "Helligkeitsregler" },
+      { value: "info", label: "Details der Entität" },
+      { value: "custom", label: "Eigene Aktion" },
+      { value: "none", label: "Nichts" },
+    ]);
+    expect(options({ dimmable: false }).map((option) => option.value)).toEqual([
+      "info",
+      "custom",
+      "none",
+    ]);
+  });
+
+  it("shows Home Assistant's action field for the hold only for a custom action", () => {
+    const custom = names(configSchema("en", "switch.a", { dimmable: false, customHold: true }));
+    expect(custom.slice(custom.indexOf("tap_action"), custom.indexOf("double_tap_action"))).toEqual(
+      ["tap_action", "hold", "hold_action"],
+    );
+    expect(names(configSchema("en", "switch.a"))).not.toContain("hold_action");
+  });
+
+  it("offers the line above the name only for a light", () => {
+    for (const entity of ["switch.a", "timer.pause", undefined]) {
+      expect(names(configSchema("en", entity))).not.toContain("info");
+    }
+    const info = flat(configSchema("de", "light.a")).find((item) => item.name === "info");
+    const select = info?.selector?.select as { options: { value: string; label: string }[] };
+    expect(select.options.map((option) => option.value)).toEqual(["brightness", "count", "none"]);
+    expect(select.options[1]?.label).toBe("Eingeschaltete Lichter, etwa 3 von 12 (Lichtgruppen)");
   });
 
   it("names the styles in the user's language", () => {
@@ -213,9 +311,11 @@ describe("labels and helpers", () => {
       "Ausgegraut, wenn alle diese zutreffen",
     );
     expect(computeLabel("en", { name: "entity" })).toBeUndefined();
-    expect(computeHelper("en", { name: "hold_action" })).toBe(
-      "Empty: a dimmable light opens a brightness slider, other entities their details.",
+    expect(computeLabel("en", { name: "hold" })).toBe("On hold");
+    expect(computeHelper("en", { name: "hold" })).toBe(
+      "What a press and hold does. Unless you choose otherwise: the brightness slider for a light that can be dimmed, nothing for anything else.",
     );
+    expect(computeHelper("en", { name: "hold_action" })).toBeUndefined();
     expect(computeHelper("en", { name: "name" })).toBeUndefined();
   });
 });

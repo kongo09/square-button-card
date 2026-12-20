@@ -6,10 +6,11 @@
 // the form, `state` and `state_not` are always lists of texts; in the config a
 // single value stays a single value, so hand-written YAML is kept as it was.
 
-import { configProblem } from "./config";
+import { POPUP_ACTION } from "./actions";
+import { configProblem, LIGHT_INFOS } from "./config";
 import { domainOf } from "./domain";
 import { localize, pageLanguage, type StringKey } from "./localize";
-import type { SquareButtonCardConfig, Value } from "./types";
+import type { ActionConfig, SquareButtonCardConfig, Value } from "./types";
 
 export interface FormSchema {
   name: string;
@@ -32,9 +33,80 @@ const OWN_LABELS = new Set([
   "variant",
   "show_state",
   "timer_ring",
+  "info",
+  "hold",
   "debug",
   ...LIST_OPTIONS,
 ]);
+
+/**
+ * What the form shows for an option the config does not set. Such a value is
+ * not written back, unless the config had it.
+ */
+const FORM_DEFAULTS: Record<string, unknown> = {
+  variant: "default",
+  timer_ring: true,
+  info: "brightness",
+};
+
+/** Options the form offers for one domain only. */
+const ONLY_FOR: Record<string, string> = {
+  timer_ring: "timer",
+  info: "light",
+};
+
+/**
+ * What a hold does, as the form offers it. Each choice but "custom" is one
+ * hold action; "custom" shows Home Assistant's action field for any other.
+ */
+export const HOLD_CHOICES = ["dimmer", "info", "custom", "none"] as const;
+export type HoldChoice = (typeof HOLD_CHOICES)[number];
+
+const HOLD_ACTIONS: Record<Exclude<HoldChoice, "custom">, string> = {
+  dimmer: POPUP_ACTION,
+  info: "more-info",
+  none: "none",
+};
+
+/** What the form needs to know beyond the config. */
+export interface FormContext {
+  /** The card's entity is a light that can be dimmed. */
+  dimmable: boolean;
+  /** "Custom action" was chosen, perhaps before an action was set. */
+  customHold?: boolean;
+}
+
+/** The hold choice the form shows for a hold action. */
+export function holdChoice(action: ActionConfig | undefined, context: FormContext): HoldChoice {
+  if (context.customHold) return "custom";
+  if (action === undefined) return context.dimmable ? "dimmer" : "none";
+  switch (action.action) {
+    case POPUP_ACTION:
+      return "dimmer";
+    case "more-info":
+      return "info";
+    case "none":
+      return "none";
+    default:
+      return "custom";
+  }
+}
+
+/**
+ * The hold action for a choice. The default of the entity is not written out,
+ * unless the config had a hold action; "custom" keeps the action field's.
+ */
+function holdActionOf(
+  choice: HoldChoice,
+  fieldAction: unknown,
+  previous: unknown,
+  context: FormContext,
+): unknown {
+  if (choice === "custom") return fieldAction;
+  const fallback = context.dimmable ? "dimmer" : "none";
+  if (choice === fallback && previous === undefined) return undefined;
+  return { action: HOLD_ACTIONS[choice] };
+}
 
 const toList = (value: Value | Value[] | undefined): string[] | undefined =>
   value === undefined ? undefined : (Array.isArray(value) ? value : [value]).map(String);
@@ -66,12 +138,15 @@ function mapList(
 }
 
 /** The config as the form shows it. */
-export function toFormData(config: SquareButtonCardConfig): Record<string, unknown> {
-  // The form shows an option never set as off: this one is on by default.
+export function toFormData(
+  config: SquareButtonCardConfig,
+  context: FormContext = { dimmable: false },
+): Record<string, unknown> {
+  // The form would show an option never set as off or empty.
   const data: Record<string, unknown> = {
+    ...FORM_DEFAULTS,
     ...config,
-    timer_ring: config.timer_ring ?? true,
-    variant: config.variant ?? "default",
+    hold: holdChoice(config.hold_action, context),
   };
   for (const option of LIST_OPTIONS) {
     if (data[option] === undefined) continue;
@@ -83,30 +158,37 @@ export function toFormData(config: SquareButtonCardConfig): Record<string, unkno
 }
 
 /**
- * The form's data as a config: empty texts and lists left out. An empty label
- * that the previous config had on purpose (it hides the automatic label) stays.
- * The ring switch is left out for an entity that is not a timer.
+ * The form's data as a config: empty texts, empty lists and defaults left out.
+ * An empty label that the previous config had on purpose (it hides the
+ * automatic label) stays, and so does a default it wrote out. An option of
+ * another domain keeps the value the config had. The hold choice becomes the
+ * hold action.
  */
 export function fromFormData(
   data: Record<string, unknown>,
   previous?: SquareButtonCardConfig,
+  context: FormContext = { dimmable: false },
 ): SquareButtonCardConfig {
+  const before: Record<string, unknown> = { ...previous };
+  const domain = domainOf((data.entity as string | undefined) || undefined);
   const config: Record<string, unknown> = {};
+  const hold =
+    data.hold === undefined
+      ? data.hold_action
+      : holdActionOf(data.hold as HoldChoice, data.hold_action, before.hold_action, context);
+  if (hold !== undefined) config.hold_action = hold;
   for (const [key, value] of Object.entries(data)) {
-    if (key === "label" && value === "" && previous?.label === "") {
+    if (key === "hold" || key === "hold_action") continue;
+    if (key === "label" && value === "" && before.label === "") {
       config[key] = "";
       continue;
     }
-    if (
-      key === "timer_ring" &&
-      domainOf((data.entity as string | undefined) || undefined) !== "timer"
-    ) {
-      if (previous?.timer_ring !== undefined) config[key] = previous.timer_ring;
+    if (key in ONLY_FOR && ONLY_FOR[key] !== domain) {
+      if (before[key] !== undefined) config[key] = before[key];
       continue;
     }
     if (value === undefined || value === "") continue;
-    // The default style is not written out, unless the config had it.
-    if (key === "variant" && value === "default" && previous?.variant !== "default") continue;
+    if (key in FORM_DEFAULTS && value === FORM_DEFAULTS[key] && before[key] !== value) continue;
     if ((LIST_OPTIONS as readonly string[]).includes(key)) {
       if (!Array.isArray(value) || value.length === 0) continue;
       config[key] = mapList(value, (_name, item) => fromList(item));
@@ -155,10 +237,15 @@ function listField(
   };
 }
 
-/** The form for a card whose entity has this domain. */
+/**
+ * The form for a card whose entity has this domain. The brightness slider is
+ * a hold choice for a light that can be dimmed; Home Assistant's action field
+ * for the hold shows when "custom" is chosen.
+ */
 export function configSchema(
   language: string | undefined,
   entity: string | undefined,
+  context: FormContext = { dimmable: false },
 ): FormSchema[] {
   const t = (key: StringKey) => localize(key, language);
   const domain = domainOf(entity || undefined);
@@ -166,12 +253,26 @@ export function configSchema(
     value,
     label: t(`editor.variant.${value}`),
   }));
+  const infos = LIGHT_INFOS.map((value) => ({ value, label: t(`editor.info.${value}`) }));
   const display: FormSchema[] = [
     { name: "label", selector: { text: {} } },
+    ...(domain === "light"
+      ? [{ name: "info", selector: { select: { mode: "dropdown", options: infos } } }]
+      : []),
     { name: "variant", selector: { select: { mode: "dropdown", options: variants } } },
     { name: "show_state", selector: { boolean: {} } },
   ];
   if (domain === "timer") display.push({ name: "timer_ring", selector: { boolean: {} } });
+  const holds = HOLD_CHOICES.filter((value) => value !== "dimmer" || context.dimmable).map(
+    (value) => ({ value, label: t(`editor.hold.${value}`) }),
+  );
+  const interactions: FormSchema[] = [
+    { name: "tap_action", selector: { ui_action: {} } },
+    // Required: there is always a choice, so no clear button.
+    { name: "hold", required: true, selector: { select: { mode: "dropdown", options: holds } } },
+  ];
+  if (context.customHold) interactions.push({ name: "hold_action", selector: { ui_action: {} } });
+  interactions.push({ name: "double_tap_action", selector: { ui_action: {} } });
   return [
     { name: "entity", selector: { entity: {} } },
     {
@@ -187,11 +288,7 @@ export function configSchema(
       name: "",
       type: "expandable",
       title: t("editor.section.interactions"),
-      schema: [
-        { name: "tap_action", selector: { ui_action: {} } },
-        { name: "hold_action", selector: { ui_action: {} } },
-        { name: "double_tap_action", selector: { ui_action: {} } },
-      ],
+      schema: interactions,
     },
     {
       name: "",
@@ -251,7 +348,8 @@ const HELPERS = new Set([
   "editor.label.helper",
   "editor.variant.helper",
   "editor.timer_ring.helper",
-  "editor.hold_action.helper",
+  "editor.info.helper",
+  "editor.hold.helper",
   "editor.active.helper",
   "editor.disabled_when.helper",
   "editor.icons.helper",

@@ -63,3 +63,10 @@ export function brightnessPercent(stateObj: HassEntity | undefined): number | un
   if (stateObj.state !== "on" || typeof brightness !== "number") return undefined;
   return Math.round(brightness / 2.55);
 }
+
+/** The members of a group, as Home Assistant lists them; undefined for an entity that is no group. */
+export function groupMembers(stateObj: HassEntity | undefined): string[] | undefined {
+  const members = stateObj?.attributes.entity_id;
+  if (!Array.isArray(members)) return undefined;
+  return members.filter((id): id is string => typeof id === "string");
+}

@@ -4,6 +4,34 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
+## 0.2.0
+
+- New: `info` sets the line above a light's name: the brightness as before, how many
+  lights of a light group are on ("3 of 12"), or nothing. A group's brightness is the
+  average of its lights that are on and can be dimmed, which says little about a large
+  group.
+- New: in the card's settings, **On hold** offers the brightness slider (for a light that
+  can be dimmed), the entity's details, a custom action, or nothing.
+- Changed: a hold does nothing unless you set it, apart from the brightness slider of a
+  light that can be dimmed. It used to open the details of every other entity. Set **On
+  hold** to "Entity details" (`hold_action: {action: more-info}`) for that.
+- Changed: when off, the icon says what a tap does. It is in the text colour when the card
+  changes something, such as a light or a toggle, and grey when it only shows a state: a
+  tap does nothing, or opens the details, another view or a link. Buttons, scenes and
+  scripts are blue, as in Home Assistant; `--square-button-action-color` changes that blue.
+  Before, a card that was off was always grey, and buttons were in the text colour.
+- New: when a button, a scene or a script runs, its icon grows a little and settles back.
+  It stays still for people who ask their device for less motion.
+- Changed: a card whose entity is unavailable or missing fades, as a greyed-out card does.
+  Before, only its icon turned a grey close to that of a card that is off.
+- Fixed: on a touch screen the brightness slider closed again as soon as the finger that
+  held the card lifted.
+- Changed: on a phone the brightness slider fills the screen, as the old browser_mod
+  popup did, with a Close button. On larger screens it stays a panel over the dashboard.
+- Changed: the icon now starts where the text starts, and is as far from the top as from
+  the left. Pictures of persons and the timer ring fill the same square as an icon,
+  including the small margin around its drawing, so they keep their size.
+
 ## 0.1.1
 
 - Changed: the card now looks like the button-card templates it replaces. The icon is

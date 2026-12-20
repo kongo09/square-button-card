@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { brightnessPercent, domainOf, hasBrightness, kindOf } from "../src/domain";
-import { watchedEntities } from "../src/watch";
-import { card, entity, PLAIN_LAMP, SOFA_OFF, SOFA_ON } from "./fixtures";
+import { brightnessPercent, domainOf, groupMembers, hasBrightness, kindOf } from "../src/domain";
+import { countedMembers, watchedEntities } from "../src/watch";
+import { card, entity, makeHass, PLAIN_LAMP, SOFA_OFF, SOFA_ON } from "./fixtures";
 
 describe("domain", () => {
   it("domainOf", () => {
@@ -70,5 +70,26 @@ describe("watchedEntities", () => {
 
   it("is empty without entity", () => {
     expect(watchedEntities(card({ entity: "" }))).toEqual([]);
+  });
+});
+
+describe("group members", () => {
+  const group = entity("light.all", "on", { entity_id: ["light.a", 3, "light.b"] });
+
+  it("groupMembers lists the members' IDs; undefined for an entity that is no group", () => {
+    expect(groupMembers(group)).toEqual(["light.a", "light.b"]);
+    expect(groupMembers(SOFA_ON)).toBeUndefined();
+    expect(groupMembers(undefined)).toBeUndefined();
+  });
+
+  it("countedMembers: only while the card counts them", () => {
+    const hass = makeHass([group]);
+    expect(countedMembers(hass, card({ entity: "light.all", info: "count" }))).toEqual([
+      "light.a",
+      "light.b",
+    ]);
+    expect(countedMembers(hass, card({ entity: "light.all" }))).toEqual([]);
+    expect(countedMembers(hass, card({ entity: "", info: "count" }))).toEqual([]);
+    expect(countedMembers(hass, card({ entity: "light.gone", info: "count" }))).toEqual([]);
   });
 });

@@ -64,12 +64,12 @@ describe("toggles", () => {
     expect(result.icon).toBeUndefined();
   });
 
-  it("the same light off: normal card, grey icon, 0 % as the old card showed", () => {
+  it("the same light off: normal card, icon in the text colour, 0 % as the old card showed", () => {
     const result = look({ entity: "light.sofa" }, makeHass([SOFA_OFF]));
     expect(result).toMatchObject({
       active: false,
       appearance: "normal",
-      colors: "off",
+      colors: "plain",
       label: "0%",
     });
   });
@@ -82,10 +82,74 @@ describe("toggles", () => {
     expect(look({ entity: "light.plain" }).label).toBe("");
   });
 
+  it.each(["more-info", "navigate", "url", "none"])(
+    "off, with gestures that only show (%s): grey, as a sensor",
+    (action) => {
+      const config = { entity: "input_boolean.guest", tap_action: { action } };
+      expect(look(config).colors).toBe("status");
+    },
+  );
+
+  it("off, with a hold that changes something: the text colour", () => {
+    const config = {
+      entity: "input_boolean.guest",
+      tap_action: { action: "more-info" },
+      hold_action: { action: "toggle" },
+    };
+    expect(look(config).colors).toBe("plain");
+  });
+});
+
+describe("the line above a light's name (info)", () => {
+  // A group of three: one dimmable lamp on at full brightness, two off.
+  const group = entity("light.all", "on", {
+    friendly_name: "All lights",
+    supported_color_modes: ["brightness"],
+    brightness: 255,
+    entity_id: ["light.sofa", "light.plain", "light.hall"],
+  });
+  const members = [
+    group,
+    entity("light.sofa", "on", { supported_color_modes: ["brightness"], brightness: 255 }),
+    entity("light.plain", "off", { supported_color_modes: ["onoff"] }),
+    entity("light.hall", "off", { supported_color_modes: ["brightness"] }),
+  ];
+
+  it("brightness, the default: what Home Assistant reports, for a group too", () => {
+    expect(look({ entity: "light.all" }, makeHass(members)).label).toBe("100%");
+    expect(look({ entity: "light.all", info: "brightness" }, makeHass(members)).label).toBe("100%");
+  });
+
+  it("count: how many lights of the group are on, in the user's language", () => {
+    expect(look({ entity: "light.all", info: "count" }, makeHass(members)).label).toBe("1 of 3");
+    expect(look({ entity: "light.all", info: "count" }, makeHass(members, "de")).label).toBe(
+      "1 von 3",
+    );
+  });
+
+  it("count: a member Home Assistant lacks counts as off", () => {
+    expect(look({ entity: "light.all", info: "count" }, makeHass([group])).label).toBe("0 of 3");
+  });
+
+  it("count: nothing for a light that is no group, or a group that is unavailable", () => {
+    expect(look({ entity: "light.sofa", info: "count" }).label).toBe("");
+    const gone = entity("light.all", "unavailable", { entity_id: ["light.sofa"] });
+    expect(look({ entity: "light.all", info: "count" }, makeHass([gone])).label).toBe("");
+  });
+
+  it("none: an empty line", () => {
+    expect(look({ entity: "light.sofa", info: "none" }).label).toBe("");
+  });
+
+  it("only for lights: a person keeps their name, a fixed label wins", () => {
+    expect(look({ entity: "person.alex", info: "none" }).label).toBe("Alex");
+    expect(look({ entity: "light.sofa", info: "none", label: "Lamp" }).label).toBe("Lamp");
+  });
+
   it("an input_boolean that is off, with name and icon from the config", () => {
     expect(
       look({ entity: "input_boolean.guest", name: "Gäste", icon: "mdi:account" }),
-    ).toMatchObject({ name: "Gäste", icon: "mdi:account", colors: "off", active: false });
+    ).toMatchObject({ name: "Gäste", icon: "mdi:account", colors: "plain", active: false });
   });
 
   it("a climate counts as on through `active`", () => {
@@ -120,10 +184,10 @@ describe("alarm variant", () => {
     });
   });
 
-  it("off: like any toggle that is off", () => {
+  it("off: like any toggle that is off, nothing red", () => {
     expect(look({ entity: "input_boolean.guest", variant: "alarm" })).toMatchObject({
       appearance: "normal",
-      colors: "off",
+      colors: "plain",
     });
   });
 });
@@ -133,11 +197,11 @@ describe("triggers", () => {
     ["button.chime", "Chime"],
     ["scene.evening", "Evening"],
     ["script.movie", "Movie"],
-  ])("%s: never on, icon in the primary text colour, not blocked when unknown", (id, name) => {
+  ])("%s: never on, icon in the action blue, not blocked when unknown", (id, name) => {
     expect(look({ entity: id })).toMatchObject({
       kind: "trigger",
       active: false,
-      colors: "plain",
+      colors: "action",
       blocked: false,
       name,
     });
@@ -148,9 +212,14 @@ describe("triggers", () => {
       kind: "trigger",
       icon: FALLBACK_ICON,
       name: "Remote",
-      colors: "plain",
+      colors: "status",
       missing: false,
     });
+    const navigating = {
+      name: "Remote",
+      tap_action: { action: "navigate", navigation_path: "/x" },
+    };
+    expect(look(navigating).colors).toBe("action");
   });
 
   it("an empty entity counts as none", () => {
@@ -196,8 +265,13 @@ describe("presence", () => {
       name: "Not home",
       label: "Robin",
       active: false,
-      colors: "off",
+      colors: "status",
     });
+  });
+
+  it("away with an action that changes something: the text colour", () => {
+    const config = { entity: "person.robin", tap_action: { action: "perform-action" } };
+    expect(look(config).colors).toBe("plain");
   });
 
   it("a name from the config goes into the label line", () => {
@@ -298,12 +372,17 @@ describe("timer", () => {
     finishes_at: "2026-12-20T12:04:30Z",
   });
 
-  it("idle: no ring, grey icon", () => {
+  it("idle: no ring, grey icon, as a tap only shows its details", () => {
     expect(look({ entity: "timer.pause" })).toMatchObject({
       kind: "timer",
       timer: undefined,
-      colors: "off",
+      colors: "status",
     });
+  });
+
+  it("idle with a start action: the text colour, like a light that is off", () => {
+    const start = { action: "perform-action", perform_action: "timer.start" };
+    expect(look({ entity: "timer.pause", tap_action: start }).colors).toBe("plain");
   });
 
   it("running: ring with what is left, counts as on", () => {

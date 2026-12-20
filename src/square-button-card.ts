@@ -11,7 +11,7 @@ import { localize, pageLanguage } from "./localize";
 import { computeLook, type Look } from "./look";
 import { entitySuggestion, stubConfig } from "./picker";
 import "./popup";
-import { cardStyles } from "./styles";
+import { BUMP, cardStyles } from "./styles";
 import { fractionLeft, minutesText, msToNextMinute, type TimerView } from "./timer";
 import type {
   ActionConfig,
@@ -20,7 +20,7 @@ import type {
   HomeAssistant,
   SquareButtonCardConfig,
 } from "./types";
-import { missingEntities, watchedEntities } from "./watch";
+import { countedMembers, missingEntities, watchedEntities } from "./watch";
 
 export const CARD_TAG = "square-button-card";
 export const CARD_VERSION = __VERSION__;
@@ -144,6 +144,13 @@ export class SquareButtonCard extends LitElement {
       config: { entity: look.entityId, [`${gesture}_action`]: action },
       action: gesture,
     });
+    if (look.kind === "trigger") this._bump();
+  }
+
+  /** A button, scene or script shows that it ran: its icon bumps. */
+  private _bump(): void {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    this.renderRoot.querySelector(".icon-cell")?.animate(BUMP.keyframes, BUMP.options);
   }
 
   // `hass` is replaced on every state change in the home. Render only when
@@ -161,7 +168,8 @@ export class SquareButtonCard extends LitElement {
     ) {
       return true;
     }
-    return this._watched.some((id) => old.states[id] !== hass.states[id]);
+    const members = this._config ? countedMembers(hass, this._config) : [];
+    return [...this._watched, ...members].some((id) => old.states[id] !== hass.states[id]);
   }
 
   protected override updated(): void {
@@ -286,6 +294,7 @@ export class SquareButtonCard extends LitElement {
     const classes = [
       look.appearance,
       look.disabled ? "disabled" : "",
+      look.unavailable ? "unavailable" : "",
       interactive ? "" : "blocked",
     ].join(" ");
     const ariaLabel = [look.label, look.name].filter(Boolean).join(", ");

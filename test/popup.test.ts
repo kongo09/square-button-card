@@ -224,10 +224,26 @@ describe("popup", () => {
 
   it("closes on a tap outside the panel, not on one inside", async () => {
     const popup = await mount();
-    part(popup, ".name").click();
+    const press = (selector: string) => {
+      part(popup, selector).dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      part(popup, selector).click();
+    };
+    press(".name");
     expect(closed).toBe(0);
-    part(popup, "dialog").click();
+    press("dialog");
     expect(closed).toBe(1);
+  });
+
+  it("stays open for the click that ends the hold which opened it", async () => {
+    // On a touch screen the finger lifts over the backdrop, and the browser
+    // sends a click there: the press began on the card, not on the backdrop.
+    const popup = await mount();
+    part(popup, "dialog").click();
+    expect(closed).toBe(0);
+    // A press inside the panel that ends outside it does not close either.
+    part(popup, ".name").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    part(popup, "dialog").click();
+    expect(closed).toBe(0);
   });
 
   it("closes on Escape, and leaves closing the dialog to the card", async () => {

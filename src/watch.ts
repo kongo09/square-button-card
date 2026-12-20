@@ -1,6 +1,7 @@
 // The entities a card reads: when none of them changed, it need not render.
 
 import { entitiesOf } from "./conditions";
+import { groupMembers } from "./domain";
 import type { HomeAssistant, SquareButtonCardConfig } from "./types";
 
 export function watchedEntities(config: SquareButtonCardConfig): string[] {
@@ -13,6 +14,16 @@ export function watchedEntities(config: SquareButtonCardConfig): string[] {
     ...entitiesOf(config.icon_spin, entity),
   ];
   return [...new Set(ids)];
+}
+
+/**
+ * The members of the group whose lights on the card counts. A member can switch
+ * without the group's own state changing, so they are watched too.
+ */
+export function countedMembers(hass: HomeAssistant, config: SquareButtonCardConfig): string[] {
+  const entity = config.entity || undefined;
+  if (config.info !== "count" || entity === undefined) return [];
+  return groupMembers(hass.states[entity]) ?? [];
 }
 
 /** The entities the card names, in its own entity or a condition, that Home Assistant lacks. */

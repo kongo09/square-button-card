@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   actionFor,
   allowedWhenBlocked,
+  changesSomething,
   defaultAction,
   hasAction,
   NONE,
@@ -49,15 +50,16 @@ describe("default hold and double tap", () => {
     expect(defaultAction("hold", "light.sofa", SOFA_ON)).toEqual({ action: POPUP_ACTION });
   });
 
-  it("a light without brightness, and other entities, open the details", () => {
-    expect(defaultAction("hold", "light.plain", PLAIN_LAMP)).toEqual({ action: "more-info" });
-    expect(defaultAction("hold", "switch.a", entity("switch.a", "on"))).toEqual({
-      action: "more-info",
-    });
-  });
-
-  it("a person does nothing on hold", () => {
-    expect(defaultAction("hold", "person.a", undefined)).toEqual(NONE);
+  it.each([
+    ["light.plain", PLAIN_LAMP],
+    ["light.a", entity("light.a", "unavailable")],
+    ["light.gone", undefined],
+    ["switch.a", entity("switch.a", "on")],
+    ["button.a", entity("button.a", "unknown")],
+    ["timer.a", entity("timer.a", "idle")],
+    ["person.a", undefined],
+  ])("%s does nothing on hold: nothing is set for it", (id, stateObj) => {
+    expect(defaultAction("hold", id, stateObj)).toEqual(NONE);
   });
 
   it("double tap does nothing by default", () => {
@@ -81,12 +83,36 @@ describe("actionFor", () => {
     expect(actionFor(card({ entity: "light.sofa" }), "hold", SOFA_ON).action).toBe(POPUP_ACTION);
     expect(actionFor(card({ entity: "" }), "tap", undefined)).toEqual(NONE);
   });
+
+  it("the slider set for something that cannot be dimmed is no action", () => {
+    const popup = { action: POPUP_ACTION };
+    expect(
+      actionFor(card({ entity: "light.plain", hold_action: popup }), "hold", PLAIN_LAMP),
+    ).toEqual(NONE);
+    expect(actionFor(card({ entity: "switch.a", hold_action: popup }), "hold", undefined)).toEqual(
+      NONE,
+    );
+    expect(actionFor(card({ entity: "light.sofa", hold_action: popup }), "hold", SOFA_ON)).toBe(
+      popup,
+    );
+  });
 });
 
 describe("helpers", () => {
   it("hasAction", () => {
     expect(hasAction(NONE)).toBe(false);
     expect(hasAction({ action: "toggle" })).toBe(true);
+  });
+
+  it.each(["toggle", "perform-action", "call-service", "assist", POPUP_ACTION])(
+    "changesSomething: %s does",
+    (action) => {
+      expect(changesSomething({ action })).toBe(true);
+    },
+  );
+
+  it.each(["none", "more-info", "navigate", "url"])("changesSomething: %s only shows", (action) => {
+    expect(changesSomething({ action })).toBe(false);
   });
 
   it("only the details dialog runs on a blocked card", () => {

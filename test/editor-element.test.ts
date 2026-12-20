@@ -6,7 +6,7 @@ import type { FormSchema } from "../src/editor";
 import { EDITOR_TAG, loadForm, type SquareButtonCardEditor } from "../src/editor-element";
 import { CARD_TAG, SquareButtonCard } from "../src/square-button-card";
 import type { HomeAssistant, SquareButtonCardConfig } from "../src/types";
-import { makeHass } from "./fixtures";
+import { makeHass, SOFA_ON } from "./fixtures";
 
 const TYPE = `custom:${CARD_TAG}`;
 
@@ -71,6 +71,8 @@ describe("editor element", () => {
       name: "Sofa",
       timer_ring: true,
       variant: "default",
+      info: "brightness",
+      hold: "none",
     });
     expect(form.computeLabel({ name: "variant" })).toBe("Stil");
     // Fields without a word of the card's own get Home Assistant's.
@@ -125,6 +127,42 @@ describe("editor element", () => {
     );
     expect(changes).toEqual([{ config: { type: TYPE, entity: "light.sofa", label: "" } }]);
     expect(outer).toEqual([]);
+  });
+
+  it("offers the slider for a light that can be dimmed, and keeps a custom hold chosen", async () => {
+    const editor = await mount(makeHass([SOFA_ON]));
+    const names = () => flat(formOf(editor).schema).map((item) => item.name);
+    const configs: SquareButtonCardConfig[] = [];
+    editor.addEventListener("config-changed", (event) => {
+      const config = (event as CustomEvent<{ config: SquareButtonCardConfig }>).detail.config;
+      configs.push(config);
+      // As Home Assistant does: the new config comes back.
+      editor.setConfig(config);
+    });
+    const choose = async (value: Record<string, unknown>) => {
+      formOf(editor).dispatchEvent(
+        new CustomEvent("value-changed", {
+          detail: { value: { ...formOf(editor).data, ...value } },
+        }),
+      );
+      await editor.updateComplete;
+    };
+    expect(formOf(editor).data.hold).toBe("dimmer");
+    expect(names()).not.toContain("hold_action");
+
+    // Custom, before an action is set: the choice stays, the action field shows.
+    await choose({ hold: "custom" });
+    expect(configs.at(-1)?.hold_action).toBeUndefined();
+    expect(formOf(editor).data.hold).toBe("custom");
+    expect(names()).toContain("hold_action");
+
+    await choose({ hold: "custom", hold_action: { action: "toggle" } });
+    expect(configs.at(-1)?.hold_action).toEqual({ action: "toggle" });
+
+    await choose({ hold: "info" });
+    expect(configs.at(-1)?.hold_action).toEqual({ action: "more-info" });
+    expect(formOf(editor).data.hold).toBe("info");
+    expect(names()).not.toContain("hold_action");
   });
 
   it("refuses a config the form would damage, so Home Assistant shows YAML", () => {

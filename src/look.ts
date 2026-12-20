@@ -1,15 +1,28 @@
 // From config and states to what the card shows. Pure apart from Home
 // Assistant's formatters, which the tests stand in for.
 
+import { actionFor, changesSomething, hasAction } from "./actions";
 import { allMatch, matches } from "./conditions";
-import { parseSeconds } from "./config";
-import { ACTIVE_STATES, brightnessPercent, kindOf, type Kind } from "./domain";
+import { GESTURES, parseSeconds } from "./config";
+import {
+  ACTIVE_STATES,
+  brightnessPercent,
+  domainOf,
+  groupMembers,
+  kindOf,
+  type Kind,
+} from "./domain";
 import { formatPercent } from "./format";
+import { localize } from "./localize";
 import { timerView, type TimerView } from "./timer";
 import type { HassEntity, HomeAssistant, SquareButtonCardConfig } from "./types";
 
-/** The icon's colours (spec 3.3); the styles map each to two variables. */
-export type IconColors = "on" | "off" | "unavailable" | "plain" | "alarm";
+/**
+ * The icon's colours; the styles map each to two variables. "plain" is the
+ * text colour of a card that changes something, "action" the blue of a
+ * button, scene or script, "status" the grey of a card that only shows.
+ */
+export type IconColors = "on" | "plain" | "action" | "status" | "unavailable" | "alarm";
 
 /** The card's background: as usual, inverted when on, red for an alarm. */
 export type Appearance = "normal" | "inverted" | "alarm";
@@ -70,6 +83,35 @@ function spinOf(
   return rule ? parseSeconds(rule.duration) : undefined;
 }
 
+/**
+ * The line above a light's name, as `info` says; undefined for an entity that
+ * is no light, and for a value the light does not have.
+ */
+function lightInfo(
+  hass: HomeAssistant,
+  config: SquareButtonCardConfig,
+  stateObj: HassEntity | undefined,
+): string | undefined {
+  if (!stateObj || domainOf(stateObj.entity_id) !== "light") return undefined;
+  switch (config.info ?? "brightness") {
+    case "none":
+      return "";
+    case "count": {
+      const members = groupMembers(stateObj);
+      if (members === undefined || stateObj.state === "unavailable") return undefined;
+      const on = members.filter((id) => hass.states[id]?.state === "on").length;
+      return localize("info.count", hass.language, {
+        on: String(on),
+        total: String(members.length),
+      });
+    }
+    default: {
+      const percent = brightnessPercent(stateObj);
+      return percent === undefined ? undefined : formatPercent(percent, hass.language);
+    }
+  }
+}
+
 export function computeLook(
   hass: HomeAssistant,
   config: SquareButtonCardConfig,
@@ -94,12 +136,16 @@ export function computeLook(
   if (active && variant === "alarm") appearance = "alarm";
   else if (active && variant !== "neutral") appearance = "inverted";
 
+  // A card that only shows something (details, another view, a link, or
+  // nothing) is grey. A button, scene or script has no state of its own: it is
+  // blue when a gesture does anything, as Home Assistant's tile does.
+  const actions = GESTURES.map((gesture) => actionFor(config, gesture, stateObj));
   let colors: IconColors;
   if (unavailable) colors = "unavailable";
   else if (appearance === "alarm") colors = "alarm";
   else if (appearance === "inverted") colors = "on";
-  else if (variant === "neutral" || kind === "trigger") colors = "plain";
-  else colors = "off";
+  else if (kind === "trigger") colors = actions.some(hasAction) ? "action" : "status";
+  else colors = actions.some(changesSomething) ? "plain" : "status";
 
   const icon = iconOf(hass, config, entityId);
   const picture =
@@ -119,8 +165,8 @@ export function computeLook(
   } else if (config.show_state) {
     name = stateText;
   }
-  const percent = brightnessPercent(stateObj);
-  if (percent !== undefined) label = formatPercent(percent, hass.language);
+  const info = lightInfo(hass, config, stateObj);
+  if (info !== undefined) label = info;
   if (config.label !== undefined) label = config.label;
 
   const timer =

@@ -15,24 +15,35 @@ Nothing real is switched.
 | You point it at | A tap | A press and hold | The card shows |
 |---|---|---|---|
 | A light that can be dimmed | Switches it on or off | Opens a big brightness slider | The brightness above the name |
-| Any other light, a switch, a fan, an input boolean, a climate, a group, an automation | Switches it on or off | Opens the details | The name |
-| A button or an input button | Presses it | Opens the details | The name |
-| A scene or a script | Runs it | Opens the details | The name |
+| Any other light, a switch, a fan, an input boolean, a climate, a group, an automation | Switches it on or off | Nothing | The name |
+| A button or an input button | Presses it | Nothing | The name |
+| A scene or a script | Runs it | Nothing | The name |
 | A person | Nothing | Nothing | Their picture, their name, and where they are ("Home", "Away" or the zone) |
-| A timer | Opens the details | Opens the details | While it runs: a ring that empties, with the minutes left in the middle |
-| Anything else, such as a vacuum or a media player | Opens the details | Opens the details | The name |
+| A timer | Opens the details | Nothing | While it runs: a ring that empties, with the minutes left in the middle |
+| Anything else, such as a vacuum or a media player | Opens the details | Nothing | The name |
 | Nothing at all | What you set | What you set | Your name and icon, for a script or a link to another view |
 
-Every one of these can be changed, see [Interactions](#interactions).
+Every one of these can be changed, see [Interactions](#interactions). Nothing pops up on a
+hold unless you set it, apart from the brightness slider of a light that can be dimmed.
 
 A card is **on** when its entity is on, at home, cleaning, or a running timer. You can
 decide that yourself, for example "on while the TV shows this source", see
 [On, greyed out](#on-greyed-out).
 
 When on, the card is drawn in the theme's text colour, and the icon, label and name turn the
-accent colour. In a light theme the card goes dark; in a dark theme it goes light. A button,
-a scene or a script never looks "on": its icon keeps the text colour, as nothing stays on
-after a tap.
+accent colour. In a light theme the card goes dark; in a dark theme it goes light.
+
+When off, the icon tells what a tap does:
+
+| Icon colour | The card |
+|---|---|
+| Text colour | Changes something: switches a light or a toggle, starts a timer that has a start action |
+| Blue, as Home Assistant's buttons | A button, a scene or a script. It never looks "on", as nothing stays on. |
+| Grey | Only shows a state: tap, hold and double tap do nothing, or only open the details, another view or a link |
+
+When a button, a scene or a script runs, its icon grows a little and settles back, as
+nothing else on the card changes. Like the spinning icons, this stops for people who ask
+their device for less motion.
 
 ![The same cards in a dark theme](https://raw.githubusercontent.com/kongo09/square-button-card/main/docs/images/states-dark.png)
 
@@ -41,17 +52,18 @@ included.
 
 ### The brightness slider
 
-Press and hold a light that can be dimmed. A slider opens above the dashboard. Drag it and
-let go: the light takes that brightness. All the way down switches the light off. To close
-the slider, tap outside it, swipe down, or press Escape.
+Press and hold a light that can be dimmed. A slider opens above the dashboard; on a phone it
+fills the screen. Drag it and let go: the light takes that brightness. All the way down
+switches the light off. To close the slider, tap outside it or on **Close** on a phone,
+swipe down, or press Escape.
 
 ![The brightness slider over the dashboard, at 60 percent](https://raw.githubusercontent.com/kongo09/square-button-card/main/docs/images/popup.png)
 
 From the keyboard, the arrow keys change the brightness by 1 %, Page Up and Page Down by
 10 %, Home and End go to off and full.
 
-For colour and colour temperature, use Home Assistant's own dialog instead: set the hold
-action to "More info".
+To get Home Assistant's own dialog instead, with colour and colour temperature, set **On
+hold** to "Entity details".
 
 ### From the keyboard
 
@@ -128,7 +140,8 @@ names in the tables are the YAML names.
 
 | Option | In the form | What it does | If you leave it empty |
 |---|---|---|---|
-| `label` | Label | The small line above the name. `label: ""` keeps it empty. | The brightness of a light, the name of a person |
+| `label` | Label | The small line above the name. `label: ""` keeps it empty. | For a light what `info` says, for a person their name |
+| `info` | Line above the name | Lights only. `brightness`: the brightness as Home Assistant reports it. `count`: how many lights of a light group are on, such as "3 of 12". `none`: nothing. | `brightness` |
 | `variant` | Style | `default`: inverted when on. `alarm`: red when on, for alarm flags. `neutral`: never inverted, for scenes, scripts and links. | `default` |
 | `show_state` | Show the state instead of the name | The name line shows the state, such as "Cleaning". | Off |
 | `timer_ring` | Countdown ring | Timers only: the ring with the minutes left in place of the icon. Switch it off to keep the icon. | On |
@@ -138,17 +151,42 @@ names in the tables are the YAML names.
 | Option | In the form | What it does | If you leave it empty |
 |---|---|---|---|
 | `tap_action` | Tap behavior | What a tap does. | See [What the card does](#what-the-card-does) |
-| `hold_action` | Hold behavior | What a press and hold (half a second) does. | The brightness slider for a light that can be dimmed, nothing for a person, the details otherwise |
+| `hold_action` | On hold | What a press and hold (half a second) does. | The brightness slider for a light that can be dimmed, nothing for anything else |
 | `double_tap_action` | Double tap behavior | What a double tap does. | Nothing |
 
 These work like the same options of Home Assistant's own cards: you can switch, run any
 action, open the details of this or another entity, go to another view, or ask before
 acting. A tap acts at once unless a double tap action is set; then the card waits a quarter
-of a second for the second tap.
+of a second for the second tap. Without a hold action, a long press counts as a tap.
 
-The brightness slider has an action name of its own, for YAML: `action: brightness-popup`.
+In the form, **On hold** offers four choices, each a hold action in YAML:
+
+| Choice | YAML |
+|---|---|
+| Brightness slider, for a light that can be dimmed | `action: brightness-popup` |
+| Entity details | `action: more-info` |
+| Custom action: Home Assistant's action field shows | any other action |
+| Nothing | `action: none` |
 
 Every tap gives a short vibration on phones that support it.
+
+#### A light group
+
+For a light group, Home Assistant reports as brightness the average of its lights that can
+be dimmed and are on. Lights that are off, or that only switch on and off, do not count: a
+group of twelve with one lamp on at full brightness shows "100 %". `info: count` shows "1
+of 12" instead.
+
+The slider sets every light of the group to the same brightness, and so switches on the
+ones that were off. "Entity details" on hold shows each light of the group instead.
+
+```yaml
+type: custom:square-button-card
+entity: light.all_lights
+info: count
+hold_action:
+  action: more-info
+```
 
 ### On, greyed out
 
@@ -204,9 +242,10 @@ card that has a `disabled` key.
 | `icons` | Icons: the first entry that holds sets the icon | A list of an icon with conditions. The first entry whose conditions hold sets the icon; if none holds, `icon` counts. |
 | `icon_spin` | Spinning icon: the first entry that holds sets the time per turn | A list of a time with conditions. The icon turns while an entry holds, one turn per that time: `2s`, `500ms` or a number of seconds. |
 
-The colour of the icon follows the card: the accent colour when on, grey when off, the
-"unavailable" colour when the entity is unavailable, the text colour for buttons, scenes and
-scripts. Icons from the [kongo09 icon pack](https://github.com/kongo09/hass-kongo09-icons),
+The colour of the icon follows the card, as [What the card does](#what-the-card-does)
+describes: the accent colour when on, else the text colour, blue or grey, depending on what
+a tap does. A card whose entity is unavailable or missing fades, as a greyed-out card does.
+Icons from the [kongo09 icon pack](https://github.com/kongo09/hass-kongo09-icons),
 such as `kongo09:ceiling-light`, are drawn in two colours: the light in the accent colour,
 the lamp in the card colour. Without the pack, those icons stay empty; every other icon
 works as usual.
@@ -258,11 +297,12 @@ icon_spin:
 
 ### Colours
 
-The card takes its colours from your theme. One more variable can be set in a theme:
+The card takes its colours from your theme. Two more variables can be set in a theme:
 
 | Variable | What it colours | If it is not set |
 |---|---|---|
 | `--square-button-alarm-color` | The card with `variant: alarm` while on | The theme's error colour |
+| `--square-button-action-color` | The icon of a button, a scene or a script | `--state-icon-color`, Home Assistant's blue for buttons |
 
 The accent colour is `--mmp-accent-color` if your theme sets it, else `--accent-color`.
 
@@ -295,6 +335,21 @@ A scene:
 type: custom:square-button-card
 entity: scene.evening
 variant: neutral
+```
+
+A timer that starts on a tap. Without an action, a tap opens the timer's details and the
+icon is grey while the timer is idle; with one, it is drawn like a light that is off.
+`timer.start` also resumes a paused timer, and starts a running one again from the
+beginning:
+
+```yaml
+type: custom:square-button-card
+entity: timer.tea
+tap_action:
+  action: perform-action
+  perform_action: timer.start
+  target:
+    entity_id: timer.tea
 ```
 
 A link to another view:

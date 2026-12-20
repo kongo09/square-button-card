@@ -14,6 +14,7 @@ describe("configProblem", () => {
         variant: "neutral",
         show_state: true,
         timer_ring: false,
+        info: "count",
         debug: true,
         tap_action: { action: "toggle" },
         active: [
@@ -35,6 +36,7 @@ describe("configProblem", () => {
     [{ entity: "sofa" }, "error.entity"],
     [{ debug: "yes" }, "error.boolean"],
     [{ variant: "red" }, "error.variant"],
+    [{ info: "average" }, "error.info"],
     [{ hold_action: "toggle" }, "error.action"],
     [{ tap_action: { navigation_path: "/" } }, "error.action"],
     [{ active: { state: "on" } }, "error.list"],

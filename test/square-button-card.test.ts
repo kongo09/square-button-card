@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HOLD_MS } from "../src/gestures";
 import { CARD_TAG, SquareButtonCard } from "../src/square-button-card";
+import { BUMP } from "../src/styles";
 import type { HomeAssistant, SquareButtonCardConfig } from "../src/types";
 import {
   ALARM_FLAG,
@@ -165,13 +166,13 @@ describe("what it shows", () => {
     expect(q(card, "ha-ripple")).not.toBeNull();
   });
 
-  it("a light that is off: as usual, grey icon, 0 %", async () => {
+  it("a light that is off: as usual, icon in the text colour, 0 %", async () => {
     const hass = makeHass([SOFA_OFF]);
     const card = await mount({ entity: "light.sofa", name: "Couch" }, hass);
     expect(haCard(card).className.trim()).toBe("normal");
     expect(haCard(card).getAttribute("aria-pressed")).toBe("false");
     expect(haCard(card).getAttribute("aria-label")).toBe("0%, Couch");
-    expect(q(card, ".icon-cell")?.dataset.colors).toBe("off");
+    expect(q(card, ".icon-cell")?.dataset.colors).toBe("plain");
     expect(text(card, ".label")).toBe("0%");
   });
 
@@ -181,10 +182,10 @@ describe("what it shows", () => {
     expect(q(card, ".icon-cell")?.dataset.colors).toBe("alarm");
   });
 
-  it("a button has no on state and keeps the text colour", async () => {
+  it("a button has no on state: its icon is in the action blue", async () => {
     const card = await mount({ entity: "button.chime", icon: "mdi:bell" });
     expect(haCard(card).hasAttribute("aria-pressed")).toBe(false);
-    expect(q(card, ".icon-cell")?.dataset.colors).toBe("plain");
+    expect(q(card, ".icon-cell")?.dataset.colors).toBe("action");
     expect(q(card, "ha-icon")?.icon).toBe("mdi:bell");
   });
 
@@ -234,12 +235,19 @@ describe("what it shows", () => {
   it("an unavailable entity opens nothing but its details", async () => {
     vi.useFakeTimers();
     const events = listen();
-    const gone = entity("light.sofa", "unavailable", { friendly_name: "Sofa" });
+    const gone = entity("switch.stars", "unavailable", { friendly_name: "Stars" });
     const card = await mount(
-      { entity: "light.sofa", double_tap_action: { action: "none" } },
+      {
+        entity: "switch.stars",
+        hold_action: { action: "more-info" },
+        double_tap_action: { action: "none" },
+      },
       makeHass([gone]),
     );
     expect(q(card, ".icon-cell")?.dataset.colors).toBe("unavailable");
+    // Faded, like a greyed-out card.
+    expect(haCard(card).classList.contains("unavailable")).toBe(true);
+    expect(haCard(card).classList.contains("disabled")).toBe(false);
     press(card);
     expect(events).toEqual([]);
     haCard(card).dispatchEvent(new PointerEvent("pointerdown", { button: 0 }));
@@ -378,6 +386,43 @@ describe("actions", () => {
     });
   });
 
+  describe("the bump of a button, scene or script", () => {
+    const spyOnIcon = (card: SquareButtonCard) => {
+      const animate = vi.fn();
+      const cell = q(card, ".icon-cell");
+      if (!cell) throw new Error("no icon");
+      cell.animate = animate;
+      return animate;
+    };
+    const motion = (reduce: boolean) =>
+      vi.spyOn(window, "matchMedia").mockReturnValue({ matches: reduce } as MediaQueryList);
+
+    it("a button's icon bumps when it runs", async () => {
+      const query = motion(false);
+      const card = await mount({ entity: "button.chime" });
+      const animate = spyOnIcon(card);
+      press(card);
+      expect(query).toHaveBeenCalledWith("(prefers-reduced-motion: reduce)");
+      expect(animate).toHaveBeenCalledWith(BUMP.keyframes, BUMP.options);
+    });
+
+    it("a light does not bump: its state shows what happened", async () => {
+      motion(false);
+      const card = await mount({ entity: "light.sofa" });
+      const animate = spyOnIcon(card);
+      press(card);
+      expect(animate).not.toHaveBeenCalled();
+    });
+
+    it("nothing moves when the user asks for less motion", async () => {
+      motion(true);
+      const card = await mount({ entity: "button.chime" });
+      const animate = spyOnIcon(card);
+      press(card);
+      expect(animate).not.toHaveBeenCalled();
+    });
+  });
+
   it("does nothing for an action of none", async () => {
     const events = listen();
     const card = await mount({ entity: "light.sofa", tap_action: { action: "none" } });
@@ -399,6 +444,21 @@ describe("actions", () => {
 });
 
 describe("updates", () => {
+  it("counting a group's lights, renders again when a member switches", async () => {
+    const group = entity("light.all", "on", { entity_id: ["light.sofa", "light.plain"] });
+    const hass = makeHass([group, SOFA_ON, PLAIN_LAMP, GUEST]);
+    const card = await mount({ entity: "light.all", info: "count" }, hass);
+    expect(text(card, ".label")).toBe("2 of 2");
+    const render = vi.spyOn(card as unknown as { render: () => unknown }, "render");
+    card.hass = withStates(hass, entity("input_boolean.guest", "on"));
+    await card.updateComplete;
+    expect(render).not.toHaveBeenCalled();
+    // The group stays on, and the same object: only a member changed.
+    card.hass = withStates(card.hass, entity("light.plain", "off"));
+    await card.updateComplete;
+    expect(text(card, ".label")).toBe("1 of 2");
+  });
+
   it("renders again only when an entity it reads has changed", async () => {
     const hass = makeHass([SOFA_ON, GUEST, TV]);
     const card = await mount(

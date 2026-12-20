@@ -11,6 +11,8 @@ export const cardStyles = css`
     display: block;
     --sbc-accent: var(--mmp-accent-color, var(--accent-color));
     --sbc-alarm: var(--square-button-alarm-color, var(--error-color, red));
+    /* Home Assistant's colour of entities without a state, such as a button. */
+    --sbc-action: var(--square-button-action-color, var(--state-icon-color, #44739e));
   }
 
   ha-card {
@@ -26,6 +28,8 @@ export const cardStyles = css`
      */
     grid-template-rows: minmax(0, 4fr) minmax(1em, 1fr) minmax(1em, 1fr);
     --sbc-line: 1.25em;
+    /* Where the text starts; the icon's drawing area starts there too. */
+    --sbc-inset: 10px;
     padding: 4% 0 10px;
     overflow: hidden;
     color: var(--primary-text-color);
@@ -65,8 +69,12 @@ export const cardStyles = css`
     cursor: default;
   }
 
-  /* On the cells: .content has no box of its own, so no opacity either. */
-  ha-card.disabled .content > * {
+  /*
+   * Greyed out, or the entity is unavailable or missing: the card fades.
+   * On the cells: .content has no box of its own, so no opacity either.
+   */
+  ha-card.disabled .content > *,
+  ha-card.unavailable .content > * {
     opacity: 0.38;
   }
 
@@ -75,15 +83,23 @@ export const cardStyles = css`
   }
 
   /*
-   * Size and place measured on the old card: the icon is 47 % of the card's
-   * width, 7 % from its left edge, centred in the top part.
+   * The icon's square is 47 % of the card's width, as on the old card.
+   * Material icons draw inside the middle 20 of their 24 units (the keyline);
+   * that drawing area starts where the text starts, and as far from the top as
+   * from the left. Pictures and the timer ring fill the whole square, margin
+   * included, like an icon drawn to its edges.
    */
   .icon-cell {
-    align-self: center;
+    --sbc-icon: 47cqi;
+    --sbc-keyline: calc(var(--sbc-icon) / 12);
+    box-sizing: border-box;
+    align-self: start;
     justify-self: start;
-    margin-left: 7cqi;
-    width: 47cqi;
-    height: 47cqi;
+    margin-left: calc(var(--sbc-inset) - var(--sbc-keyline));
+    /* The card's own top padding (4 %) is already above the row. */
+    margin-top: calc(var(--sbc-inset) - var(--sbc-keyline) - 4cqi);
+    width: var(--sbc-icon);
+    height: var(--sbc-icon);
     /* A small card has less room above the text: the icon gives way. */
     max-height: 100%;
     display: flex;
@@ -111,23 +127,31 @@ export const cardStyles = css`
     height: 100%;
   }
 
-  /* The icon colours of spec 3.3. */
+  /*
+   * The icon colours: the accent when on, the text colour for a card that
+   * changes something, blue for a button, scene or script, grey for a card
+   * that only shows a state.
+   */
   [data-colors="on"] {
     --icon-primary-color: var(--sbc-accent);
     --icon-secondary-color: var(--card-background-color);
   }
-  [data-colors="off"] {
+  [data-colors="plain"],
+  [data-colors="alarm"] {
+    --icon-primary-color: var(--primary-text-color);
+    --icon-secondary-color: var(--primary-text-color);
+  }
+  [data-colors="action"] {
+    --icon-primary-color: var(--sbc-action);
+    --icon-secondary-color: var(--sbc-action);
+  }
+  [data-colors="status"] {
     --icon-primary-color: var(--state-inactive-color);
     --icon-secondary-color: var(--state-inactive-color);
   }
   [data-colors="unavailable"] {
     --icon-primary-color: var(--state-unavailable-color, var(--disabled-text-color));
     --icon-secondary-color: var(--state-unavailable-color, var(--disabled-text-color));
-  }
-  [data-colors="plain"],
-  [data-colors="alarm"] {
-    --icon-primary-color: var(--primary-text-color);
-    --icon-secondary-color: var(--primary-text-color);
   }
 
   .icon.spin {
@@ -207,7 +231,7 @@ export const cardStyles = css`
   .name {
     justify-self: start;
     align-self: center;
-    padding-left: 10px;
+    padding-left: var(--sbc-inset);
     max-width: 80%;
     line-height: var(--sbc-line);
     overflow: hidden;
@@ -266,3 +290,16 @@ export const cardStyles = css`
     float: right;
   }
 `;
+
+/**
+ * The bump of the icon when a button, scene or script runs its action: it has
+ * no state that could change, so the icon grows a little and settles back.
+ */
+export const BUMP: { keyframes: Keyframe[]; options: KeyframeAnimationOptions } = {
+  keyframes: [
+    { transform: "scale(1)" },
+    { transform: "scale(1.15)", offset: 0.35 },
+    { transform: "scale(1)" },
+  ],
+  options: { duration: 320, easing: "ease-out" },
+};
