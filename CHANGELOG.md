@@ -4,6 +4,11 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
+## 0.2.3
+
+- Changed: icons sit a little further right, half of Material's margin in from where the
+  text starts, so they are as far from the left edge as from the top.
+
 ## 0.2.2
 
 - Changed: icons sit a little higher again, halfway between 0.2.0 and 0.2.1.

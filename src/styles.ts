@@ -85,9 +85,9 @@ export const cardStyles = css`
   /*
    * The icon's square is 47 % of the card's width, as on the old card.
    * Material icons draw inside the middle 20 of their 24 units (the keyline).
-   * On the left, that drawing area starts where the text starts. At the top,
-   * it starts one unit lower than that, half its margin, so that an icon
-   * reaching beyond the keyline at the top does not crowd the edge either.
+   * That drawing area starts one unit, half its margin, further in than the
+   * text starts: as far from the top as from the left, and an icon that
+   * reaches beyond the keyline does not crowd the card's edge.
    * Pictures and the timer ring fill the whole square, margin included, like
    * an icon drawn to its edges.
    */
@@ -97,7 +97,7 @@ export const cardStyles = css`
     box-sizing: border-box;
     align-self: start;
     justify-self: start;
-    margin-left: calc(var(--sbc-inset) - var(--sbc-keyline));
+    margin-left: calc(var(--sbc-inset) - var(--sbc-keyline) / 2);
     /* The card's own top padding (4 %) is already above the row. */
     --sbc-top: calc(var(--sbc-inset) - var(--sbc-keyline) / 2 - 4cqi);
     margin-top: var(--sbc-top);
