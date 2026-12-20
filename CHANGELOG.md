@@ -4,6 +4,13 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
+## 0.1.1
+
+- Changed: the card now looks like the button-card templates it replaces. The icon is
+  larger, sits closer to the left edge and is centred in the top part; label and name sit
+  where they did.
+- Changed: a dimmable light that is off shows "0%" above its name, as the old card did.
+
 ## 0.1.0
 
 The first release.

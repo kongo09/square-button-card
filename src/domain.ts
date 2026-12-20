@@ -51,9 +51,15 @@ export function hasBrightness(stateObj: HassEntity | undefined): boolean {
   return modes.some((mode) => mode !== "onoff");
 }
 
-/** The brightness in percent as the old template showed it, or undefined when off. */
+/**
+ * The brightness in percent as the old template showed it: 0 for a dimmable
+ * light that is off, undefined for a light without brightness or one that is
+ * unavailable.
+ */
 export function brightnessPercent(stateObj: HassEntity | undefined): number | undefined {
-  const brightness = stateObj?.attributes.brightness;
-  if (stateObj?.state !== "on" || typeof brightness !== "number") return undefined;
+  if (!stateObj || !hasBrightness(stateObj)) return undefined;
+  if (stateObj.state === "off") return 0;
+  const brightness = stateObj.attributes.brightness;
+  if (stateObj.state !== "on" || typeof brightness !== "number") return undefined;
   return Math.round(brightness / 2.55);
 }

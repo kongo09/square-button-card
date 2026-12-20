@@ -19,9 +19,13 @@ export const cardStyles = css`
     aspect-ratio: 1 / 1;
     display: grid;
     grid-template-columns: 1fr;
-    /* The template's 4fr 1fr 1fr, with the text rows never lower than a line. */
-    grid-template-rows: minmax(0, 4fr) minmax(var(--sbc-line), 1fr) minmax(var(--sbc-line), 1fr);
-    --sbc-line: 1.3em;
+    /*
+     * The template's 4fr 1fr 1fr. The text rows are never lower than the font
+     * size, so label and name cannot run into each other on a small card; the
+     * line itself may reach beyond its row, as in the old card.
+     */
+    grid-template-rows: minmax(0, 4fr) minmax(1em, 1fr) minmax(1em, 1fr);
+    --sbc-line: 1.25em;
     padding: 4% 0 10px;
     overflow: hidden;
     color: var(--primary-text-color);
@@ -70,12 +74,16 @@ export const cardStyles = css`
     display: contents;
   }
 
+  /*
+   * Size and place measured on the old card: the icon is 47 % of the card's
+   * width, 7 % from its left edge, centred in the top part.
+   */
   .icon-cell {
-    align-self: start;
+    align-self: center;
     justify-self: start;
-    padding-left: 16px;
-    width: 40cqi;
-    height: 40cqi;
+    margin-left: 7cqi;
+    width: 47cqi;
+    height: 47cqi;
     /* A small card has less room above the text: the icon gives way. */
     max-height: 100%;
     display: flex;
@@ -181,7 +189,7 @@ export const cardStyles = css`
 
   .minutes {
     position: absolute;
-    inset: 0 0 0 16px;
+    inset: 0;
     display: flex;
     align-items: center;
     justify-content: center;

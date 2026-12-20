@@ -64,9 +64,14 @@ describe("toggles", () => {
     expect(result.icon).toBeUndefined();
   });
 
-  it("the same light off: normal card, grey icon, no label", () => {
+  it("the same light off: normal card, grey icon, 0 % as the old card showed", () => {
     const result = look({ entity: "light.sofa" }, makeHass([SOFA_OFF]));
-    expect(result).toMatchObject({ active: false, appearance: "normal", colors: "off", label: "" });
+    expect(result).toMatchObject({
+      active: false,
+      appearance: "normal",
+      colors: "off",
+      label: "0%",
+    });
   });
 
   it("formats the brightness in the user's language", () => {

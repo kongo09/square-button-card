@@ -165,14 +165,14 @@ describe("what it shows", () => {
     expect(q(card, "ha-ripple")).not.toBeNull();
   });
 
-  it("a light that is off: as usual, grey icon, no label", async () => {
+  it("a light that is off: as usual, grey icon, 0 %", async () => {
     const hass = makeHass([SOFA_OFF]);
     const card = await mount({ entity: "light.sofa", name: "Couch" }, hass);
     expect(haCard(card).className.trim()).toBe("normal");
     expect(haCard(card).getAttribute("aria-pressed")).toBe("false");
-    expect(haCard(card).getAttribute("aria-label")).toBe("Couch");
+    expect(haCard(card).getAttribute("aria-label")).toBe("0%, Couch");
     expect(q(card, ".icon-cell")?.dataset.colors).toBe("off");
-    expect(text(card, ".label")).toBe("");
+    expect(text(card, ".label")).toBe("0%");
   });
 
   it("an alarm flag that is on is red", async () => {

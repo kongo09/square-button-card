@@ -37,7 +37,18 @@ describe("domain", () => {
     expect(brightnessPercent(SOFA_ON)).toBe(50);
     expect(brightnessPercent(entity("light.a", "on", { brightness: 255 }))).toBe(100);
     expect(brightnessPercent(entity("light.a", "on", { brightness: 1 }))).toBe(0);
-    expect(brightnessPercent(SOFA_OFF)).toBeUndefined();
+    expect(brightnessPercent(SOFA_OFF)).toBe(0);
+    expect(
+      brightnessPercent(
+        entity("light.a", "unavailable", { supported_color_modes: ["brightness"] }),
+      ),
+    ).toBeUndefined();
+    expect(
+      brightnessPercent(entity("light.a", "on", { supported_color_modes: ["onoff"] })),
+    ).toBeUndefined();
+    expect(
+      brightnessPercent(entity("light.a", "on", { supported_color_modes: ["brightness"] })),
+    ).toBeUndefined();
     expect(brightnessPercent(undefined)).toBeUndefined();
   });
 });
