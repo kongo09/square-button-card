@@ -256,6 +256,7 @@ export const DEMO_CASES: DemoCase[] = [
     caption: "Style: active icon when on",
     config: card({ entity: "light.desk", icon: "kongo09:desk-light", variant: "icon" }),
   },
+  { caption: "Blank space: a gap", config: card({ blank: true }) },
   { caption: "Media player, playing", config: card({ entity: "media_player.kitchen" }) },
   { caption: "Camera", config: card({ entity: "camera.driveway" }) },
   { caption: "Entity not found", config: card({ entity: "light.gone" }) },

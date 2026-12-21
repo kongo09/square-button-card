@@ -6,7 +6,7 @@ cameras: the icon at the top, a small label and the name below it. When the thin
 card turns inverted, so a glance at the dashboard shows what is on. A media player that plays
 shows its cover art, a camera its picture.
 
-![Twenty-five cards in a light theme: lights on and off, a switch, toggles, alarm flags, timers running, paused and idle, two persons, a scene, a script, a push button, an app launcher, a navigation button, a fan, a greyed-out button, a vacuum, a light with only its icon coloured, a media player covered by its cover art and a camera covered by its picture](https://raw.githubusercontent.com/kongo09/square-button-card/main/docs/images/states-light.png)
+![Twenty-six cards in a light theme: lights on and off, a switch, toggles, alarm flags, timers running, paused and idle, two persons, a scene, a script, a push button, an app launcher, a navigation button, a fan, a greyed-out button, a vacuum, a light with only its icon coloured, a blank card that leaves a gap, a media player covered by its cover art and a camera covered by its picture](https://raw.githubusercontent.com/kongo09/square-button-card/main/docs/images/states-light.png)
 
 **[Try the live demo](https://kongo09.github.io/square-button-card/)** in your browser.
 Nothing real is switched.
