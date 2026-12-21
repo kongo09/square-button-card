@@ -4,7 +4,7 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
-## Unreleased
+## 0.4.3
 
 - Fixed: an icon set with `icon` or `icons` shows over the picture of a media player or a
   camera, in white. It was hidden under the picture.
