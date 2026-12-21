@@ -212,8 +212,14 @@ views:
             entity: media_player.browse
             name: Browse, no play
           - type: custom:square-button-card
+            entity: media_player.walkman
+            name: " "
+          - type: custom:square-button-card
             entity: camera.demo_camera
             name: Camera
+          - type: custom:square-button-card
+            entity: camera.demo_camera
+            name: " "
           - type: custom:square-button-card
             entity: camera.demo_camera_png
             name: Camera png

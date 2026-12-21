@@ -53,9 +53,18 @@ export interface Look {
   timer?: TimerView;
   /** The picture over the whole card: cover art, a camera's stream or still image. */
   cover?: Cover;
+  /**
+   * The dark shade at the foot of a cover, under the text: only when the card
+   * has a name or a label to read.
+   */
+  shade: boolean;
+  /** Empty when the name is only spaces, as when the name field holds a space. */
   name: string;
   label: string;
 }
+
+/** A text of only spaces is no text: it shows nothing. */
+const trimmedOrEmpty = (text: string): string => (text.trim() === "" ? "" : text);
 
 /** The icon of a card without an entity and without an icon of its own. */
 export const FALLBACK_ICON = "mdi:gesture-tap-button";
@@ -175,6 +184,9 @@ export function computeLook(
   const info = lightInfo(hass, config, stateObj);
   if (info !== undefined) label = info;
   if (config.label !== undefined) label = config.label;
+  name = trimmedOrEmpty(name);
+  label = trimmedOrEmpty(label);
+  const cover = coverOf(config, stateObj, nowMs);
 
   const timer =
     kind === "timer" && config.timer_ring !== false ? timerView(stateObj, nowMs) : undefined;
@@ -194,7 +206,8 @@ export function computeLook(
     picture,
     spinS: spinOf(hass, config, entityId),
     timer,
-    cover: coverOf(config, stateObj, nowMs),
+    cover,
+    shade: cover !== undefined && (name !== "" || label !== ""),
     name,
     label,
   };

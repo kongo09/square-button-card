@@ -9,6 +9,8 @@ Assistant shows it when it offers an update.
 - Changed: the cover art of a paused or stopped media player is greyed out more strongly. It
   fades into the card's background instead of darkening, so it looks off in a light theme
   too.
+- Changed: a card covered by a picture and without a name or label, such as one named with a
+  space, shows the picture alone, without the shade at its foot.
 
 ## 0.4.1
 

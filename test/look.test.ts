@@ -237,7 +237,30 @@ describe("media players and cameras", () => {
       appearance: "inverted",
       name: "Walkman",
       cover: { kind: "art", src: WALKMAN.attributes.entity_picture, grey: false },
+      shade: true,
     });
+  });
+
+  it("a name of only spaces is no name, and the cover gets no shade", () => {
+    expect(look({ entity: "media_player.walkman", name: " " })).toMatchObject({
+      name: "",
+      label: "",
+      shade: false,
+    });
+    expect(look({ entity: "media_player.walkman", name: " ", label: "  " }).shade).toBe(false);
+  });
+
+  it("a label alone keeps the shade under it", () => {
+    expect(look({ entity: "media_player.walkman", name: " ", label: "Kitchen" })).toMatchObject({
+      name: "",
+      label: "Kitchen",
+      shade: true,
+    });
+  });
+
+  it("no cover, no shade, whatever the text", () => {
+    expect(look({ entity: "light.sofa" }).shade).toBe(false);
+    expect(look({ entity: "light.sofa", name: " " }).name).toBe("");
   });
 
   it("paused: not on, its cover art in grey", () => {

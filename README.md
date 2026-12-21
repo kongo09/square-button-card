@@ -77,6 +77,9 @@ A camera fills the card with its live picture while it streams or records, and w
 image otherwise, fetched again every 10 seconds. The card loads the picture only while it is
 on the screen: on another view, the stream stops.
 
+To show the picture alone, without the shade, give the card a space as its name. A name
+or label of only spaces counts as none.
+
 The live picture is the Motion JPEG stream that Home Assistant offers for every camera. It
 can be less smooth than the video in the camera's details, which a tap opens.
 

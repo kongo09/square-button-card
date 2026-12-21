@@ -223,9 +223,10 @@ export class SquareButtonCard extends LitElement {
    * The picture over the whole card. Off the page its address is taken away,
    * which ends a camera's stream; back on the page it loads again.
    */
-  private _renderCover(cover: Cover) {
+  private _renderCover(cover: Cover, shade: boolean) {
+    const classes = ["cover", cover.grey ? "grey" : "", shade ? "shade" : ""].join(" ");
     return html`
-      <div class="cover ${cover.grey ? "grey" : ""}" data-kind=${cover.kind}>
+      <div class=${classes} data-kind=${cover.kind}>
         <img src=${this._attached ? cover.src : nothing} alt="" @error=${this._coverFailed} />
       </div>
     `;
@@ -374,7 +375,7 @@ export class SquareButtonCard extends LitElement {
         @keydown=${gestures.keyDown}
         @contextmenu=${gestures.contextMenu}
       >
-        ${cover ? this._renderCover(cover) : nothing}
+        ${cover ? this._renderCover(cover, look.shade) : nothing}
         ${interactive ? html`<ha-ripple></ha-ripple>` : nothing}
         <div class="content">
           <div class="icon-cell" data-colors=${look.colors}>

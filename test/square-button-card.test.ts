@@ -616,6 +616,14 @@ describe("a picture over the card", () => {
     expect(cover(card)?.getAttribute("alt")).toBe("");
     expect(q(card, ".icon-cell .icon")).toBeNull();
     expect(text(card, ".name")).toBe("Walkman");
+    expect(q(card, ".cover")?.classList.contains("shade")).toBe(true);
+  });
+
+  it("no name to show: the picture alone, without the shade at its foot", async () => {
+    const card = await mount({ entity: "media_player.walkman", name: " " }, makeHass([WALKMAN]));
+    expect(q(card, ".cover")?.classList.contains("shade")).toBe(false);
+    expect(text(card, ".name")).toBe("");
+    expect(haCard(card).hasAttribute("aria-label")).toBe(false);
   });
 
   it("paused: its cover art stays, greyed out", async () => {

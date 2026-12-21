@@ -303,7 +303,8 @@ export const cardStyles = css`
     opacity: 0.3;
   }
 
-  .cover::after {
+  /* Under the name and label, so that white text can be read on any picture. */
+  .cover.shade::after {
     content: "";
     position: absolute;
     inset: 0;
