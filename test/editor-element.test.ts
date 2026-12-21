@@ -70,6 +70,7 @@ describe("editor element", () => {
       entity: "light.sofa",
       name: "Sofa",
       timer_ring: true,
+      show_picture: true,
       variant: "default",
       info: "brightness",
       hold: "none",

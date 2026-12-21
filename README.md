@@ -1,11 +1,12 @@
 # Square Button Card
 
 A square button for [Home Assistant](https://www.home-assistant.io/) dashboards. One card for
-lights, switches, helpers, buttons, scenes, scripts, persons and timers: the icon at the top,
-a small label and the name below it. When the thing is on, the card turns inverted, so a
-glance at the dashboard shows what is on.
+lights, switches, helpers, buttons, scenes, scripts, persons, timers, media players and
+cameras: the icon at the top, a small label and the name below it. When the thing is on, the
+card turns inverted, so a glance at the dashboard shows what is on. A media player that plays
+shows its cover art, a camera its picture.
 
-![Twenty-two cards in a light theme: lights on and off, a switch, toggles, alarm flags, timers running, paused and idle, two persons, a scene, a script, a push button, an app launcher, a navigation button, a fan, a greyed-out button and a vacuum](https://raw.githubusercontent.com/kongo09/square-button-card/main/docs/images/states-light.png)
+![Twenty-five cards in a light theme: lights on and off, a switch, toggles, alarm flags, timers running, paused and idle, two persons, a scene, a script, a push button, an app launcher, a navigation button, a fan, a greyed-out button, a vacuum, a light with only its icon coloured, a media player covered by its cover art and a camera covered by its picture](https://raw.githubusercontent.com/kongo09/square-button-card/main/docs/images/states-light.png)
 
 **[Try the live demo](https://kongo09.github.io/square-button-card/)** in your browser.
 Nothing real is switched.
@@ -20,18 +21,23 @@ Nothing real is switched.
 | A scene or a script | Runs it | Nothing | The name |
 | A person | Nothing | Nothing | Their picture, their name, and where they are ("Home", "Away" or the zone) |
 | A timer | Opens the details | Nothing | While it runs: a ring that empties, with the minutes left in the middle |
-| Anything else, such as a vacuum or a media player | Opens the details | Nothing | The name |
+| A media player | Plays or pauses; opens the details if it can do neither | Opens the details, with every control | While it plays: its cover art over the whole card |
+| A camera | Opens the details | Nothing | Its live picture over the whole card while it streams, else its still image |
+| Anything else, such as a vacuum | Opens the details | Nothing | The name |
 | Nothing at all | What you set | What you set | Your name and icon, for a script or a link to another view |
 
 Every one of these can be changed, see [Interactions](#interactions). Nothing pops up on a
-hold unless you set it, apart from the brightness slider of a light that can be dimmed.
+hold unless you set it, apart from the brightness slider of a light that can be dimmed and
+the details of a media player.
 
-A card is **on** when its entity is on, at home, cleaning, or a running timer. You can
-decide that yourself, for example "on while the TV shows this source", see
+A card is **on** when its entity is on, at home, cleaning, playing, or a running timer. You
+can decide that yourself, for example "on while the TV shows this source", see
 [On, greyed out](#on-greyed-out).
 
 When on, the card is drawn in the theme's text colour, and the icon, label and name turn the
-accent colour. In a light theme the card goes dark; in a dark theme it goes light.
+accent colour. In a light theme the card goes dark; in a dark theme it goes light. With the
+style **Active icon when on**, the card stays as it is and only the icon turns the accent
+colour.
 
 When off, the icon is grey, as on Home Assistant's tile card. A button, a scene or a script
 is blue, as Home Assistant's buttons: it never looks "on", as nothing stays on.
@@ -59,6 +65,21 @@ From the keyboard, the arrow keys change the brightness by 1 %, Page Up and Page
 
 To get Home Assistant's own dialog instead, with colour and colour temperature, set **On
 hold** to "Entity details".
+
+### Cover art and camera pictures
+
+While a media player plays, its cover art fills the whole card, and the name stays on top in
+white over a shade. When it pauses or stops, the card shows its icon again. A player that
+sends no picture, such as some radios, shows its icon while it plays too.
+
+A camera fills the card with its live picture while it streams or records, and with its still
+image otherwise, fetched again every 10 seconds. The card loads the picture only while it is
+on the screen: on another view, the stream stops.
+
+The live picture is the Motion JPEG stream that Home Assistant offers for every camera. It
+can be less smooth than the video in the camera's details, which a tap opens.
+
+To keep the icon instead, switch off **Picture over the whole card** (`show_picture: false`).
 
 ### From the keyboard
 
@@ -137,16 +158,17 @@ names in the tables are the YAML names.
 |---|---|---|---|
 | `label` | Label | The small line above the name. `label: ""` keeps it empty. | For a light what `info` says, for a person their name |
 | `info` | Line above the name | Lights only. `brightness`: the brightness as Home Assistant reports it. `count`: how many lights of a light group are on, such as "3 of 12". `none`: nothing. | `brightness` |
-| `variant` | Style | `default`: inverted when on. `alarm`: red when on, for alarm flags. `neutral`: never inverted, for scenes, scripts and links. | `default` |
+| `variant` | Style | `default`: inverted when on. `alarm`: red when on, for alarm flags. `neutral`: never inverted, for scenes, scripts and links. `icon`: never inverted, the icon turns the accent colour when on. | `default` |
 | `show_state` | Show the state instead of the name | The name line shows the state, such as "Cleaning". | Off |
 | `timer_ring` | Countdown ring | Timers only: the ring with the minutes left in place of the icon. Switch it off to keep the icon. | On |
+| `show_picture` | Picture over the whole card | Media players and cameras only: the cover art or the camera's picture fills the card, see [Cover art and camera pictures](#cover-art-and-camera-pictures). Switch it off to keep the icon. | On |
 
 ### Interactions
 
 | Option | In the form | What it does | If you leave it empty |
 |---|---|---|---|
 | `tap_action` | Tap behavior | What a tap does. | See [What the card does](#what-the-card-does) |
-| `hold_action` | On hold | What a press and hold (half a second) does. | The brightness slider for a light that can be dimmed, nothing for anything else |
+| `hold_action` | On hold | What a press and hold (half a second) does. | The brightness slider for a light that can be dimmed, the details for a media player, nothing for anything else |
 | `double_tap_action` | Double tap behavior | What a double tap does. | Nothing |
 
 These work like the same options of Home Assistant's own cards: you can switch, run any
@@ -192,7 +214,7 @@ card's own. All conditions of a list must hold.
 
 | Option | In the form | What it does | If you leave it empty |
 |---|---|---|---|
-| `active` | On when all of these hold | When the card counts as on. | On, at home, cleaning, or a running timer |
+| `active` | On when all of these hold | When the card counts as on. | On, at home, cleaning, playing, or a running timer |
 | `disabled_when` | Greyed out when all of these hold | While all hold, the card is greyed out and a tap does nothing. Only "open the details" still works. | Never greyed out |
 
 An app launcher that is on while the TV and the amplifier are both on the right source:
@@ -332,6 +354,24 @@ entity: scene.evening
 variant: neutral
 ```
 
+A light that keeps the card light when on, with only the icon in the accent colour:
+
+```yaml
+type: custom:square-button-card
+entity: light.hallway
+variant: icon
+```
+
+A media player that shows its icon and not the cover art, and opens its details on a tap:
+
+```yaml
+type: custom:square-button-card
+entity: media_player.kitchen_speaker
+show_picture: false
+tap_action:
+  action: more-info
+```
+
 A timer that starts on a tap. Without an action, a tap opens the timer's details.
 `timer.start` also resumes a paused timer, and starts a running one again from the
 beginning:
@@ -374,6 +414,8 @@ active:
 - The timer ring uses the clock of your device. If that clock is wrong, the ring is off by
   as much.
 - The brightness slider sets brightness only, not colour.
+- A camera's live picture is Home Assistant's Motion JPEG stream, not the video of the
+  camera's details. A media player shows its cover art only while it plays.
 - To hide the card in some situations, use the **Visibility** tab of Home Assistant's card
   editor; the card has no option of its own for that.
 
@@ -434,7 +476,7 @@ a card:
 | Quality scale theme | What this card does |
 |---|---|
 | Setup in the interface | Every option is in the visual editor, the condition and icon lists included. YAML is never required. |
-| Discovery | What a tap does, the label, the slider, the timer ring and the person layout follow from the entity by themselves. The card is suggested for the kinds of entity it knows when you add a card. |
+| Discovery | What a tap does, the label, the slider, the timer ring, the person layout, the cover art and the camera picture follow from the entity by themselves. The card is suggested for the kinds of entity it knows when you add a card. |
 | Translations | All texts are in language files, English and German. States, names and zones use Home Assistant's own wording. More languages can be added. |
 | Unavailable devices | Unavailable, unknown and missing entities are shown cleanly, with at most one message in the browser's log. |
 | Repairs | A removed or renamed entity gives a clear "Entity not found" on the card; one in a condition is named in the console and the diagnostics. |

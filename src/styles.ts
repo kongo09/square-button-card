@@ -141,6 +141,11 @@ export const cardStyles = css`
     --icon-primary-color: var(--sbc-accent);
     --icon-secondary-color: var(--card-background-color);
   }
+  /* On, on a card that is not inverted: the lamp of a two-tone icon in the text colour. */
+  [data-colors="accent"] {
+    --icon-primary-color: var(--sbc-accent);
+    --icon-secondary-color: var(--primary-text-color);
+  }
   [data-colors="alarm"] {
     --icon-primary-color: var(--primary-text-color);
     --icon-secondary-color: var(--primary-text-color);
@@ -256,6 +261,48 @@ export const cardStyles = css`
   ha-card.alarm .label,
   ha-card.alarm .name {
     color: var(--primary-text-color);
+  }
+
+  /*
+   * A media player's cover art or a camera's picture fills the whole card,
+   * corners included. A shade towards the bottom keeps the white text readable
+   * on a light picture. The text is positioned, so it is drawn above the
+   * picture.
+   */
+  .cover {
+    position: absolute;
+    inset: 0;
+    background: #000;
+  }
+
+  .cover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .cover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, transparent 45%, rgba(0, 0, 0, 0.7));
+  }
+
+  ha-card.covered .label,
+  ha-card.covered .name {
+    position: relative;
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  }
+
+  ha-card.covered {
+    --ha-ripple-color: white;
+  }
+
+  ha-card.disabled .cover,
+  ha-card.unavailable .cover {
+    opacity: 0.38;
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HOLD_MS } from "../src/gestures";
+import { STILL_REFRESH_MS } from "../src/cover";
 import { CARD_TAG, SquareButtonCard } from "../src/square-button-card";
 import { BUMP } from "../src/styles";
 import type { HomeAssistant, SquareButtonCardConfig } from "../src/types";
@@ -14,11 +15,13 @@ import {
   makeHass,
   PAUSE_IDLE,
   PLAIN_LAMP,
+  PORCH_CAM,
   PURIFIER,
   ROBIN,
   SOFA_OFF,
   SOFA_ON,
   TV,
+  WALKMAN,
   withStates,
 } from "./fixtures";
 
@@ -587,5 +590,138 @@ describe("diagnostics", () => {
     await card.updateComplete;
     expect(text(card, "ha-card.debug button")).toBe("Copy");
     expect(warn).toHaveBeenCalled();
+  });
+});
+
+describe("the icon variant", () => {
+  it("on: the card stays as it is, only the icon takes the accent", async () => {
+    const card = await mount({ entity: "light.sofa", variant: "icon" });
+    expect(haCard(card).className.trim()).toBe("normal");
+    expect(haCard(card).getAttribute("aria-pressed")).toBe("true");
+    expect(q(card, ".icon-cell")?.dataset.colors).toBe("accent");
+  });
+});
+
+describe("a picture over the card", () => {
+  const cover = (card: SquareButtonCard) => q(card, ".cover img");
+
+  it("a media player that plays: its cover art over the whole card, the text on top", async () => {
+    const card = await mount({ entity: "media_player.walkman" }, makeHass([WALKMAN]));
+    const box = haCard(card);
+    expect(box.classList.contains("covered")).toBe(true);
+    expect(box.getAttribute("aria-pressed")).toBe("true");
+    expect(q(card, ".cover")?.dataset.kind).toBe("art");
+    expect(cover(card)?.getAttribute("src")).toBe(WALKMAN.attributes.entity_picture);
+    expect(cover(card)?.getAttribute("alt")).toBe("");
+    expect(q(card, ".icon-cell .icon")).toBeNull();
+    expect(text(card, ".name")).toBe("Walkman");
+  });
+
+  it("paused: the icon as usual", async () => {
+    const paused = entity("media_player.walkman", "paused", WALKMAN.attributes);
+    const card = await mount({ entity: "media_player.walkman" }, makeHass([paused]));
+    expect(haCard(card).classList.contains("covered")).toBe(false);
+    expect(cover(card)).toBeNull();
+    expect(q(card, "ha-state-icon")).not.toBeNull();
+  });
+
+  it("a tap plays or pauses, a hold opens the details", async () => {
+    vi.useFakeTimers();
+    const events = listen();
+    const card = await mount({ entity: "media_player.walkman" }, makeHass([WALKMAN]));
+    press(card);
+    haCard(card).dispatchEvent(new PointerEvent("pointerdown", { button: 0 }));
+    vi.advanceTimersByTime(HOLD_MS);
+    expect(events.filter((event) => event.type === "hass-action")).toEqual([
+      {
+        type: "hass-action",
+        detail: {
+          config: {
+            entity: "media_player.walkman",
+            tap_action: {
+              action: "perform-action",
+              perform_action: "media_player.media_play_pause",
+              target: { entity_id: "media_player.walkman" },
+            },
+          },
+          action: "tap",
+        },
+      },
+      {
+        type: "hass-action",
+        detail: {
+          config: { entity: "media_player.walkman", hold_action: { action: "more-info" } },
+          action: "hold",
+        },
+      },
+    ]);
+  });
+
+  it("a picture that does not load gives way to the icon, until its address changes", async () => {
+    const hass = makeHass([WALKMAN]);
+    const card = await mount({ entity: "media_player.walkman" }, hass);
+    cover(card)?.dispatchEvent(new Event("error"));
+    await card.updateComplete;
+    expect(cover(card)).toBeNull();
+    expect(haCard(card).classList.contains("covered")).toBe(false);
+    expect(q(card, "ha-state-icon")).not.toBeNull();
+
+    const next = entity("media_player.walkman", "playing", {
+      ...WALKMAN.attributes,
+      entity_picture: "/api/media_player_proxy/media_player.walkman?token=t1&cache=c2",
+    });
+    card.hass = withStates(hass, next);
+    await card.updateComplete;
+    expect(cover(card)?.getAttribute("src")).toBe(next.attributes.entity_picture);
+  });
+
+  it("a camera that streams: its live stream", async () => {
+    const card = await mount({ entity: "camera.porch" }, makeHass([PORCH_CAM]));
+    expect(q(card, ".cover")?.dataset.kind).toBe("live");
+    expect(cover(card)?.getAttribute("src")).toBe("/api/camera_proxy_stream/camera.porch?token=t1");
+  });
+
+  it("a camera that is idle: its still image, fetched anew every 10 seconds", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    const idle = entity("camera.porch", "idle", PORCH_CAM.attributes);
+    const card = await mount({ entity: "camera.porch" }, makeHass([idle]));
+    const first = cover(card)?.getAttribute("src");
+    expect(first).toMatch(/^\/api\/camera_proxy\/camera\.porch\?token=t1&time=\d+$/);
+    vi.advanceTimersByTime(STILL_REFRESH_MS + 100);
+    await card.updateComplete;
+    const second = cover(card)?.getAttribute("src");
+    expect(second).not.toBe(first);
+    expect(second).toMatch(/&time=\d+$/);
+  });
+
+  it("show_picture: false keeps the icon", async () => {
+    const card = await mount(
+      { entity: "camera.porch", show_picture: false },
+      makeHass([PORCH_CAM]),
+    );
+    expect(cover(card)).toBeNull();
+    expect(q(card, "ha-state-icon")).not.toBeNull();
+  });
+
+  it("off the page, the stream stops and nothing is fetched; back on, it loads again", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    const card = await mount({ entity: "camera.porch" }, makeHass([PORCH_CAM]));
+    const img = cover(card);
+    card.remove();
+    await card.updateComplete;
+    expect(img?.hasAttribute("src")).toBe(false);
+    document.body.append(card);
+    await card.updateComplete;
+    expect(cover(card)?.getAttribute("src")).toBe("/api/camera_proxy_stream/camera.porch?token=t1");
+
+    const idle = entity("camera.porch", "idle", PORCH_CAM.attributes);
+    const still = await mount({ entity: "camera.porch" }, makeHass([idle]));
+    still.remove();
+    await still.updateComplete;
+    const update = vi.spyOn(still, "requestUpdate");
+    vi.advanceTimersByTime(60_000);
+    expect(update).not.toHaveBeenCalled();
   });
 });

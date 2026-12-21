@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { brightnessPercent, domainOf, groupMembers, hasBrightness, kindOf } from "../src/domain";
+import {
+  brightnessPercent,
+  canPlayPause,
+  domainOf,
+  groupMembers,
+  hasBrightness,
+  kindOf,
+} from "../src/domain";
 import { countedMembers, watchedEntities } from "../src/watch";
 import { card, entity, makeHass, PLAIN_LAMP, SOFA_OFF, SOFA_ON } from "./fixtures";
 
@@ -31,6 +38,19 @@ describe("domain", () => {
     // Very old lights report no colour modes, only the brightness.
     expect(hasBrightness(entity("light.old", "on", { brightness: 3 }))).toBe(true);
     expect(hasBrightness(entity("light.old", "off"))).toBe(false);
+  });
+
+  it("canPlayPause: a media player that can play or pause", () => {
+    const player = (supported_features?: number) =>
+      entity("media_player.a", "playing", { supported_features });
+    expect(canPlayPause(player(1))).toBe(true);
+    expect(canPlayPause(player(16384))).toBe(true);
+    expect(canPlayPause(player(16385))).toBe(true);
+    // Browsing and searching only, such as a media library.
+    expect(canPlayPause(player(4325376))).toBe(false);
+    expect(canPlayPause(player(undefined))).toBe(false);
+    expect(canPlayPause(entity("switch.a", "on", { supported_features: 1 }))).toBe(false);
+    expect(canPlayPause(undefined)).toBe(false);
   });
 
   it("brightnessPercent rounds as the old template did", () => {

@@ -363,3 +363,32 @@ real mouse and keyboard input.
   works unchanged.
 
 The owner raised the minimum to 2025.8 (`hacs.json`, README) instead of adding a fallback.
+
+### Media players, cameras and the icon style: 2026-12-21
+
+Asked by the owner: a media player shows its cover art while it plays, a tap plays or
+pauses, a hold opens its details; a camera shows its stream while it plays, else its still
+image, and a tap opens its details; a style "Active icon when on" that does not invert the
+card. Decided while building, to be confirmed by the owner:
+
+1. **A camera "plays"** while its state is `streaming` or `recording`. Many cameras stay
+   `idle`; they show their still image, fetched again every 10 seconds, as Home Assistant's
+   own picture cards do.
+2. **The live picture is Motion JPEG**, from `/api/camera_proxy_stream/`, which Home
+   Assistant offers for every camera and an `<img>` shows. Home Assistant's
+   `ha-camera-stream` (HLS, WebRTC) is an internal element and would break the rule of
+   section 3; an HLS library would be a second runtime dependency. The image loses its
+   address when the card leaves the page, which ends the stream.
+3. **A tap plays or pauses** only a media player that supports PAUSE or PLAY; any other
+   opens the details, as before. A hold opens the details of every media player.
+4. **`playing` counts as on**, so a player without cover art still shows that it plays.
+5. **`show_picture`** (default on, media players and cameras only) keeps the icon, so an
+   existing media player card can stay as it was.
+6. **The style is `variant: icon`.** The icon takes the accent; the lamp of a two-tone icon
+   takes the text colour, as the card behind it is not inverted.
+
+Tried on the test Home Assistant with real mouse input, light and dark: cover art on two
+players, the icon on a paused player and on one with `show_picture: false`, a player that
+can neither play nor pause, a streaming camera with frames arriving, an idle camera's still
+image, tap pausing and playing again, hold and camera tap opening the details, the icon
+style on and off.

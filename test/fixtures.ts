@@ -86,3 +86,14 @@ export const PAUSE_IDLE = entity("timer.pause", "idle", {
   friendly_name: "Pause",
   duration: "0:10:00",
 });
+/** A media player that plays, with cover art, and can pause (features PAUSE and PLAY). */
+export const WALKMAN = entity("media_player.walkman", "playing", {
+  friendly_name: "Walkman",
+  supported_features: 16385,
+  entity_picture: "/api/media_player_proxy/media_player.walkman?token=t1&cache=c1",
+});
+/** A camera that streams; its picture is Home Assistant's still image address. */
+export const PORCH_CAM = entity("camera.porch", "streaming", {
+  friendly_name: "Porch",
+  entity_picture: "/api/camera_proxy/camera.porch?token=t1",
+});

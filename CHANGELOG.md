@@ -4,6 +4,20 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
+## Unreleased
+
+- Added: a media player shows its cover art over the whole card while it plays. A tap plays
+  or pauses it, a hold opens its details with every control.
+- Added: a camera shows its live picture over the whole card while it streams or records,
+  else its still image, fetched again every 10 seconds. A tap opens its details.
+- Added: the option **Picture over the whole card** (`show_picture`) keeps the icon on a
+  media player or camera when switched off.
+- Added: the style **Active icon when on** (`variant: icon`): the card is not inverted, only
+  the icon turns the accent colour when on.
+- Changed: a tap on a media player used to open its details; it now plays or pauses. To keep
+  the details, set the tap action to "More info". A media player that plays counts as on.
+- Changed: the card picker suggests the card for media players and cameras.
+
 ## 0.3.1
 
 - Fixed: an entry in a list of the visual editor that still lacks its state, icon or

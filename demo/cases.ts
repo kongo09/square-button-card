@@ -19,6 +19,19 @@ const AVATAR =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#7e57c2"/><circle cx="20" cy="15" r="7" fill="#fff"/><path d="M6 36c2-8 8-11 14-11s12 3 14 11z" fill="#fff"/></svg>',
   );
 
+/** Invented pictures: an album cover and the view of a camera, drawn here. */
+const svgPicture = (body: string) =>
+  "data:image/svg+xml," +
+  encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${body}</svg>`);
+
+const ALBUM = svgPicture(
+  '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7043"/><stop offset="1" stop-color="#5e35b1"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/><circle cx="50" cy="50" r="26" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/><circle cx="50" cy="50" r="6" fill="#fff" opacity=".8"/>',
+);
+
+const DRIVEWAY = svgPicture(
+  '<rect width="100" height="60" fill="#90caf9"/><rect y="60" width="100" height="40" fill="#81c784"/><path d="M38 100 L48 60 H52 L62 100 Z" fill="#9e9e9e"/><rect x="62" y="34" width="26" height="26" fill="#efebe9"/><path d="M58 36 L75 22 L92 36 Z" fill="#8d6e63"/><rect x="71" y="46" width="8" height="14" fill="#6d4c41"/>',
+);
+
 const DIMMABLE = { supported_color_modes: ["brightness"], color_mode: "brightness" };
 
 export function demoEntities(now = Date.now()): DemoEntity[] {
@@ -132,6 +145,22 @@ export function demoEntities(now = Date.now()): DemoEntity[] {
         source_list: ["Live TV", "Streaming A"],
       },
     },
+    {
+      entity_id: "media_player.kitchen",
+      state: "playing",
+      attributes: {
+        friendly_name: "Kitchen",
+        // PAUSE and PLAY.
+        supported_features: 16385,
+        media_title: "Morning",
+        entity_picture: ALBUM,
+      },
+    },
+    {
+      entity_id: "camera.driveway",
+      state: "idle",
+      attributes: { friendly_name: "Driveway", entity_picture: DRIVEWAY },
+    },
   ];
 }
 
@@ -223,5 +252,11 @@ export const DEMO_CASES: DemoCase[] = [
       icons: [{ state: "cleaning", icon: "mdi:stop" }],
     }),
   },
+  {
+    caption: "Style: active icon when on",
+    config: card({ entity: "light.desk", icon: "kongo09:desk-light", variant: "icon" }),
+  },
+  { caption: "Media player, playing", config: card({ entity: "media_player.kitchen" }) },
+  { caption: "Camera", config: card({ entity: "camera.driveway" }) },
   { caption: "Entity not found", config: card({ entity: "light.gone" }) },
 ];

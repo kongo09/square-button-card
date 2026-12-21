@@ -64,7 +64,7 @@ export interface SpinRule extends Condition {
   duration: string | number;
 }
 
-export type Variant = "default" | "alarm" | "neutral";
+export type Variant = "default" | "alarm" | "neutral" | "icon";
 
 /**
  * The line above a light's name: the brightness Home Assistant reports (for a
@@ -91,6 +91,8 @@ export interface SquareButtonCardConfig {
   show_state?: boolean;
   /** A timer's countdown ring in place of the icon. Default on. */
   timer_ring?: boolean;
+  /** A media player's cover art, a camera's picture over the whole card. Default on. */
+  show_picture?: boolean;
   /** What the line above a light's name shows. Default: its brightness. */
   info?: LightInfo;
   tap_action?: ActionConfig;
