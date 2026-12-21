@@ -4,7 +4,7 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
-## Unreleased
+## 0.8.0
 
 - Added: `background` says what fills the card: `none`, a `picture` (an address, or one
   from Home Assistant such as another entity's picture), a `camera`'s live picture or still
