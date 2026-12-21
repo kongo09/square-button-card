@@ -256,6 +256,82 @@ describe("what it shows", () => {
     haCard(card).dispatchEvent(new PointerEvent("pointerdown", { button: 0 }));
     vi.advanceTimersByTime(HOLD_MS);
     expect(events.map((event) => event.type)).toEqual(["haptic", "hass-action"]);
+    expect(haCard(card).getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("an unavailable camera still runs a tap that switches it back on elsewhere", async () => {
+    const events = listen();
+    const toggleSwitch = {
+      action: "perform-action",
+      perform_action: "switch.toggle",
+      target: { entity_id: "switch.porch_camera" },
+    };
+    const gone = entity("camera.porch", "unavailable", PORCH_CAM.attributes);
+    const card = await mount(
+      {
+        entity: "camera.porch",
+        name: " ",
+        icons: [{ icon: "mdi:play", state_not: "streaming" }],
+        tap_action: toggleSwitch,
+      },
+      makeHass([gone]),
+    );
+    const box = haCard(card);
+    expect(box.classList.contains("unavailable")).toBe(true);
+    expect(box.getAttribute("role")).toBe("button");
+    expect(box.hasAttribute("aria-disabled")).toBe(false);
+    expect(q(card, "ha-ripple")).not.toBeNull();
+    // No picture while unavailable: the icon of the rule, faded.
+    expect(q(card, ".cover")).toBeNull();
+    expect(q(card, ".icon-cell ha-icon")?.icon).toBe("mdi:play");
+    press(card);
+    expect(events.map((event) => event.type)).toEqual(["haptic", "hass-action"]);
+    expect(events[1]?.detail).toEqual({
+      config: { entity: "camera.porch", tap_action: toggleSwitch },
+      action: "tap",
+    });
+  });
+
+  it("an unavailable entity still goes to another view", async () => {
+    const events = listen();
+    const gone = entity("switch.stars", "unavailable", { friendly_name: "Stars" });
+    const card = await mount(
+      { entity: "switch.stars", tap_action: { action: "navigate", navigation_path: "/x" } },
+      makeHass([gone]),
+    );
+    press(card);
+    expect(events.map((event) => event.type)).toEqual(["haptic", "hass-action"]);
+  });
+
+  it("an unavailable entity: an action aimed at itself waits", async () => {
+    const events = listen();
+    const gone = entity("camera.porch", "unavailable", PORCH_CAM.attributes);
+    const card = await mount(
+      {
+        entity: "camera.porch",
+        tap_action: {
+          action: "perform-action",
+          perform_action: "camera.turn_on",
+          target: { entity_id: "camera.porch" },
+        },
+      },
+      makeHass([gone]),
+    );
+    expect(haCard(card).getAttribute("aria-disabled")).toBe("true");
+    press(card);
+    expect(events).toEqual([]);
+  });
+
+  it("greyed out, an action elsewhere does not run either", async () => {
+    const events = listen();
+    const card = await mount({
+      entity: "fan.purifier",
+      disabled_when: [{ entity: "input_boolean.guest", state: "off" }],
+      tap_action: { action: "navigate", navigation_path: "/x" },
+    });
+    expect(haCard(card).classList.contains("blocked")).toBe(true);
+    press(card);
+    expect(events).toEqual([]);
   });
 
   it("a card without an entity shows its fallback icon", async () => {

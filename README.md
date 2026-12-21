@@ -100,6 +100,26 @@ icons:
 The live picture is the Motion JPEG stream that Home Assistant offers for every camera. It
 can be less smooth than the video in the camera's details, which a tap opens.
 
+Some cameras become unavailable while a switch turns them off. A card whose entity is
+unavailable still runs an action aimed at another entity, so the same card can turn the
+camera on again:
+
+```yaml
+type: custom:square-button-card
+entity: camera.workshop
+name: " "
+icons:
+  - icon: mdi:play
+    state_not: streaming
+tap_action:
+  action: perform-action
+  perform_action: switch.toggle
+  target:
+    entity_id: switch.workshop_camera
+hold_action:
+  action: more-info
+```
+
 To keep the icon instead, switch off **Picture over the whole card** (`show_picture: false`).
 
 ### From the keyboard
@@ -483,8 +503,11 @@ The icon is from the kongo09 icon pack, which is not installed. Install it, or c
 another icon.
 
 **Nothing happens on tap**
-A greyed-out card, or one whose entity is unavailable, does nothing on a tap, on purpose.
-A person does nothing on a tap either. Otherwise, check that the entity can be switched from
+A greyed-out card does nothing on a tap, on purpose: only its details open. A card whose
+entity is unavailable runs only what does not act on that entity: its details, another
+view, a link, or an action aimed at another entity or at none, such as a script. A toggle,
+the brightness slider and an action aimed at the entity itself wait until it is back. A
+person does nothing on a tap either. Otherwise, check that the entity can be switched from
 its own page in Home Assistant.
 
 **Still stuck?**

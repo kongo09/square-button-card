@@ -4,6 +4,14 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
+## Unreleased
+
+- Changed: a card whose entity is unavailable still runs an action that does not act on
+  that entity: another view, a link, the voice assistant, a script, or an action aimed at
+  another entity, such as a switch that turns an unavailable camera on again. A toggle and
+  an action aimed at the entity itself still wait until it is back. A greyed-out card and a
+  missing entity are unchanged.
+
 ## 0.4.5
 
 - Changed: on a card with conditions under `active`, those decide whether the cover art or

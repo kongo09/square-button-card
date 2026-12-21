@@ -70,8 +70,50 @@ const SHOWING_ACTIONS = new Set(["none", "more-info", "navigate", "url"]);
 export const changesSomething = (action: ActionConfig): boolean =>
   !SHOWING_ACTIONS.has(action.action);
 
+/** Actions that never act on the card's entity: another view, a link, the voice assistant. */
+const ELSEWHERE_ACTIONS = new Set(["navigate", "url", "assist"]);
+
+/** Every entity an action names, under `target`, `data` or the older `service_data`. */
+function targetsOf(action: ActionConfig): string[] {
+  const ids: string[] = [];
+  for (const key of ["target", "data", "service_data"]) {
+    const part = action[key];
+    if (typeof part !== "object" || part === null) continue;
+    const value = (part as Record<string, unknown>).entity_id;
+    if (typeof value === "string") ids.push(...value.split(",").map((id) => id.trim()));
+    else if (Array.isArray(value)) ids.push(...value.filter((id) => typeof id === "string"));
+  }
+  return ids;
+}
+
 /**
- * Whether an action may run while the card is disabled or its entity is
- * unavailable: only the details dialog, which changes nothing.
+ * Whether an action may run while the card's entity is unavailable: the
+ * details dialog, which changes nothing, and anything that does not act on
+ * that entity, such as a switch that brings a camera back, a script or another
+ * view. A toggle, the slider and an action aimed at the entity itself wait
+ * until it is back.
  */
-export const allowedWhenBlocked = (action: ActionConfig): boolean => action.action === "more-info";
+export function allowedWhenUnavailable(
+  action: ActionConfig,
+  entityId: string | undefined,
+): boolean {
+  if (action.action === "more-info" || ELSEWHERE_ACTIONS.has(action.action)) return true;
+  if (action.action !== "perform-action" && action.action !== "call-service") return false;
+  const targets = targetsOf(action);
+  return !targets.includes("all") && (entityId === undefined || !targets.includes(entityId));
+}
+
+/**
+ * Whether a gesture's action runs on the card as it is now. A card greyed out
+ * by `disabled_when` runs only the details dialog; a card whose entity is
+ * unavailable runs what does not act on that entity; a missing entity, a
+ * mistake in the configuration, runs nothing.
+ */
+export function mayRun(
+  action: ActionConfig,
+  card: { missing: boolean; disabled: boolean; unavailable: boolean; entityId?: string },
+): boolean {
+  if (!hasAction(action) || card.missing) return false;
+  if (card.disabled && action.action !== "more-info") return false;
+  return !card.unavailable || allowedWhenUnavailable(action, card.entityId);
+}

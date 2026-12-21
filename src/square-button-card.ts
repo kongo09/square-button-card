@@ -1,7 +1,7 @@
 import { LitElement, html, nothing, svg, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
 import { keyed } from "lit/directives/keyed.js";
-import { actionFor, allowedWhenBlocked, hasAction, POPUP_ACTION } from "./actions";
+import { actionFor, hasAction, mayRun, POPUP_ACTION } from "./actions";
 import { configProblem, GESTURES } from "./config";
 import { msToNextStill, type Cover } from "./cover";
 import { debugText } from "./debug";
@@ -147,9 +147,7 @@ export class SquareButtonCard extends LitElement {
     const look = this._look();
     if (!config || !look) return;
     const action = this._actionFor(gesture);
-    if (!hasAction(action)) return;
-    // Disabled or unavailable: only the details dialog, which changes nothing.
-    if (look.blocked && !allowedWhenBlocked(action)) return;
+    if (!mayRun(action, look)) return;
     this._fire("haptic", "medium");
     if (action.action === POPUP_ACTION) {
       this._popupOpen = true;
@@ -345,10 +343,9 @@ export class SquareButtonCard extends LitElement {
     if (look.missing) return html`${this._renderMissing(look)}${this._renderDebug(look)}`;
 
     const gestures = this._gestures;
-    const interactive = GESTURES.some((gesture) => {
-      const action = this._actionFor(gesture);
-      return hasAction(action) && (!look.blocked || allowedWhenBlocked(action));
-    });
+    const interactive = GESTURES.some((gesture) => mayRun(this._actionFor(gesture), look));
+    // Off for assistive technology only while a tap, which is what they press, does nothing.
+    const offForTap = look.blocked && !mayRun(this._actionFor("tap"), look);
     const cover = this._coverOf(look);
     const classes = [
       look.appearance,
@@ -366,7 +363,7 @@ export class SquareButtonCard extends LitElement {
         tabindex=${interactive ? "0" : nothing}
         aria-label=${ariaLabel || nothing}
         aria-pressed=${look.kind === "toggle" ? String(look.active) : nothing}
-        aria-disabled=${look.blocked ? "true" : nothing}
+        aria-disabled=${offForTap ? "true" : nothing}
         @pointerdown=${gestures.pointerDown}
         @pointermove=${gestures.pointerMove}
         @pointerup=${gestures.pointerUp}

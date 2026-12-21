@@ -238,6 +238,15 @@ views:
             icons:
               - icon: mdi:play
                 state_not: streaming
+            # Stands in for a switch that turns the camera on and off: the tap
+            # runs while the camera is unavailable, as it acts on another entity.
+            tap_action:
+              action: perform-action
+              perform_action: input_boolean.toggle
+              target:
+                entity_id: input_boolean.guest_mode
+            hold_action:
+              action: more-info
           - type: custom:square-button-card
             entity: camera.demo_camera_png
             name: Camera png
