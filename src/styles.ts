@@ -290,10 +290,17 @@ export const cardStyles = css`
     object-fit: cover;
   }
 
-  /* A media player that is paused or stopped: its cover art, greyed out. */
+  /*
+   * A media player that is paused or stopped: its cover art, greyed out. It fades into the
+   * card's own background, as greyed-out things do in the theme, instead of into black.
+   */
+  .cover.grey {
+    background: var(--ha-card-background, var(--card-background-color, #fff));
+  }
+
   .cover.grey img {
     filter: grayscale(1);
-    opacity: 0.55;
+    opacity: 0.3;
   }
 
   .cover::after {

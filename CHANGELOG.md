@@ -4,6 +4,12 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
+## Unreleased
+
+- Changed: the cover art of a paused or stopped media player is greyed out more strongly. It
+  fades into the card's background instead of darkening, so it looks off in a light theme
+  too.
+
 ## 0.4.1
 
 - Added: **Blank space** (`blank: true`): a card that takes the room of a card and shows
