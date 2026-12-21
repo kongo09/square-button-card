@@ -4,7 +4,9 @@
 import { actionFor, changesSomething, hasAction } from "./actions";
 import { allMatch, matches } from "./conditions";
 import { GESTURES, parseSeconds } from "./config";
-import { coverOf, type Cover } from "./cover";
+import { backgroundOf } from "./background";
+import type { Paint } from "./color";
+import type { Cover } from "./cover";
 import { filamentOf, type Filament } from "./filament";
 import {
   ACTIVE_STATES,
@@ -61,7 +63,9 @@ export interface Look {
   timer?: TimerView;
   /** The picture over the whole card: cover art, a camera's stream or still image. */
   cover?: Cover;
-  /** A spool of filament: its colour fills the card, the part left is a ring. */
+  /** A colour that fills the card: a spool's filament, `background: color`. */
+  paint?: Paint;
+  /** A spool of filament: the part left is a ring, its kind the label. */
   filament?: Filament;
   /** The ring in place of the icon: `ring:`, else what is left of a spool. */
   ring?: RingView;
@@ -75,20 +79,6 @@ export interface Look {
   /** Empty when the name is only spaces, as when the name field holds a space. */
   name: string;
   label: string;
-}
-
-/**
- * Conditions under `active` decide whether the card is on, and so whether its
- * picture is in colour or in grey. Without them, the entity's own state does,
- * as `coverOf` says.
- */
-function withActive(
-  cover: Cover | undefined,
-  config: SquareButtonCardConfig,
-  active: boolean,
-): Cover | undefined {
-  if (!cover || !config.active || config.active.length === 0) return cover;
-  return { ...cover, grey: !active };
 }
 
 /** A text of only spaces is no text: it shows nothing. */
@@ -186,10 +176,11 @@ export function computeLook(
     allMatch(hass, config.disabled_when, entityId);
   const variant = config.variant ?? "default";
   const filament = filamentOf(config, stateObj);
+  const { cover, paint } = backgroundOf(hass, config, stateObj, active, filament, nowMs);
 
   // `neutral` and `icon` never invert; `icon` shows "on" in the icon alone.
-  // A filament's card keeps the filament's colour.
-  const turns = active && filament === undefined;
+  // A card filled with colour keeps it.
+  const turns = active && paint === undefined;
   let appearance: Appearance = "normal";
   if (turns && variant === "alarm") appearance = "alarm";
   else if (turns && variant === "default") appearance = "inverted";
@@ -200,7 +191,7 @@ export function computeLook(
   const actions = GESTURES.map((gesture) => actionFor(config, gesture, stateObj));
   let colors: IconColors;
   if (unavailable) colors = "unavailable";
-  else if (filament) colors = "ink";
+  else if (paint) colors = "ink";
   else if (appearance === "alarm") colors = "alarm";
   else if (appearance === "inverted") colors = "on";
   else if (active && variant === "icon") colors = "accent";
@@ -239,7 +230,6 @@ export function computeLook(
   if (config.label !== undefined) label = textOf(hass, config.label, entityId);
   name = trimmedOrEmpty(name);
   label = trimmedOrEmpty(label);
-  const cover = withActive(coverOf(config, stateObj, nowMs), config, active);
 
   const timer =
     kind === "timer" && config.timer_ring !== false ? timerView(stateObj, nowMs) : undefined;
@@ -264,6 +254,7 @@ export function computeLook(
     spinS: spinOf(hass, config, entityId),
     timer,
     cover,
+    paint,
     filament,
     ring,
     blink,

@@ -65,10 +65,13 @@ After a rebuild, reload the Home Assistant page without the cache to get the new
 | `src/config.ts`            | Checks a configuration and names the first problem.                        |
 | `src/timer.ts`             | The countdown ring of a timer: time left, minutes text.                    |
 | `src/cover.ts`             | The picture over the card: cover art, a camera's stream or still image.    |
+| `src/background.ts`        | What fills the card: what the entity brings, or what `background` says.    |
+| `src/color.ts`             | A colour that fills the card, and the black or white ink that reads on it. |
 | `src/filament.ts`          | A 3D printer's spool: its colour, the black or white ink, the part left.   |
 | `src/values.ts`            | Texts and numbers from attributes or other entities; the ring they fill.   |
 | `src/popup.ts`             | The brightness slider, on the browser's `<dialog>`.                        |
 | `src/editor.ts`            | The form of the visual editor and the conversion to and from it. Pure.     |
+| `src/editor-panels.ts`     | The editor's Background and Ring panels and their conversion. Pure.        |
 | `src/editor-element.ts`    | The editor element: shows that form with Home Assistant's `ha-form`.       |
 | `src/gestures.ts`          | Tap, double tap and hold from pointer and keyboard events.                 |
 | `src/picker.ts`            | The card picker's start config and suggestions.                            |
@@ -91,8 +94,8 @@ After a rebuild, reload the Home Assistant page without the cache to get the new
 - Coverage stays at 95 % or above for statements, branches, functions and lines. New
   behaviour comes with tests; a bug fix comes with a test that fails without the fix.
 - Logic goes into the pure modules (`look.ts`, `conditions.ts`, `actions.ts`, `timer.ts`,
-  `cover.ts`, `config.ts`, `editor.ts`), where it can be tested without a browser. The card element
-  stays thin.
+  `cover.ts`, `background.ts`, `config.ts`, `editor.ts`, `editor-panels.ts`), where it can
+  be tested without a browser. The card element stays thin.
 - Actions are standard Home Assistant action objects, run by Home Assistant through the
   `hass-action` event. The card calls a service itself only from the brightness slider.
 - ESLint runs with the strict type-checked rules. Fix the cause instead of disabling a rule.

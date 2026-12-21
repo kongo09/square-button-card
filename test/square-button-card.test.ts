@@ -692,7 +692,7 @@ describe("a ring and blinking of the card's own", () => {
     );
     expect(text(card, ".level-text")).toBe("42");
     expect(haCard(card).getAttribute("aria-label")).toBe("Phone, 42");
-    expect(haCard(card).classList.contains("filament")).toBe(false);
+    expect(haCard(card).classList.contains("painted")).toBe(false);
   });
 
   it("a ring without text", async () => {
@@ -725,9 +725,9 @@ describe("a spool of filament", () => {
   it("fills the card with its colour, and shows the part left as a ring", async () => {
     const card = await mount({ entity: SPOOL.entity_id }, makeHass([SPOOL]));
     const box = haCard(card);
-    expect(box.classList.contains("filament")).toBe(true);
+    expect(box.classList.contains("painted")).toBe(true);
     expect(box.dataset.ink).toBe("light");
-    expect(box.getAttribute("style")).toBe("--sbc-filament: #042F56");
+    expect(box.getAttribute("style")).toBe("--sbc-paint: #042F56");
     expect(q(card, ".icon-cell .ring.level .left")?.getAttribute("style")).toBe(
       "stroke-dashoffset: 32",
     );
@@ -755,7 +755,7 @@ describe("a spool of filament", () => {
     const card = await mount({ entity: SPOOL.entity_id }, makeHass([panda]));
     expect(haCard(card).classList.contains("halo")).toBe(true);
     expect(haCard(card).getAttribute("style")).toBe(
-      "--sbc-filament: linear-gradient(135deg, #FFFFFF, #000000)",
+      "--sbc-paint: linear-gradient(135deg, #FFFFFF, #000000)",
     );
   });
 
@@ -771,9 +771,30 @@ describe("a spool of filament", () => {
     const empty = entity(SPOOL.entity_id, "Empty", { ...SPOOL.attributes, empty: true });
     const card = await mount({ entity: SPOOL.entity_id }, makeHass([empty]));
     const box = haCard(card);
-    expect(box.classList.contains("filament")).toBe(false);
+    expect(box.classList.contains("painted")).toBe(false);
     expect(box.hasAttribute("style")).toBe(false);
     expect(box.hasAttribute("data-ink")).toBe(false);
+  });
+});
+
+describe("a background of one's own", () => {
+  it("a light's colour fills the card while it is on; it does not invert", async () => {
+    const lamp = entity("light.desk", "on", { friendly_name: "Desk", rgb_color: [255, 128, 0] });
+    const config = { entity: "light.desk", background: { color: { attribute: "rgb_color" } } };
+    const card = await mount(config, makeHass([lamp]));
+    const box = haCard(card);
+    expect(box.classList.contains("painted")).toBe(true);
+    expect(box.classList.contains("inverted")).toBe(false);
+    expect(box.getAttribute("style")).toBe("--sbc-paint: #FF8000");
+    expect(q(card, ".icon-cell")?.dataset.colors).toBe("ink");
+  });
+
+  it("a picture on a light's card, in grey while the light is off", async () => {
+    const config = { entity: "light.sofa", background: { picture: "/local/hall.jpg" } };
+    const card = await mount(config, makeHass([SOFA_OFF]));
+    expect(q(card, ".cover")?.dataset.kind).toBe("picture");
+    expect(q(card, ".cover.grey")).not.toBeNull();
+    expect(q(card, ".cover img")?.getAttribute("src")).toBe("/local/hall.jpg");
   });
 });
 

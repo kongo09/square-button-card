@@ -1,14 +1,25 @@
 // The visual editor's form: a schema for Home Assistant's ha-form, and the
 // conversion between the card's config and the form's data. Pure.
 //
-// The lists (active, disabled_when, icons, icon_spin) use Home Assistant's
+// The lists (active, disabled_when, blink, icons, icon_spin) use Home Assistant's
 // object selector with fields, so each entry is a small form of its own. In
 // the form, `state` and `state_not` are always lists of texts; in the config a
 // single value stays a single value, so hand-written YAML is kept as it was.
 
 import { defaultAction, POPUP_ACTION } from "./actions";
 import { configProblem, VARIANTS } from "./config";
-import { PICTURE_DOMAINS } from "./cover";
+import {
+  backgroundData,
+  backgroundFromData,
+  backgroundSchema,
+  PANEL_KEYS,
+  panelCannotShow,
+  ringData,
+  ringFromData,
+  ringSchema,
+  type AutoBackground,
+  type BackgroundChoice,
+} from "./editor-panels";
 import { domainOf, hasBrightness, PRESENCE_DOMAINS, READING_DOMAINS } from "./domain";
 import { isFilament } from "./filament";
 import { localize, pageLanguage, type StringKey } from "./localize";
@@ -26,7 +37,7 @@ export interface FormSchema {
   column_min_width?: string;
 }
 
-export const LIST_OPTIONS = ["active", "disabled_when", "icons", "icon_spin"] as const;
+export const LIST_OPTIONS = ["active", "disabled_when", "blink", "icons", "icon_spin"] as const;
 type ListOption = (typeof LIST_OPTIONS)[number];
 
 /** The options whose label and helper text come from the card's own strings. */
@@ -36,11 +47,11 @@ const OWN_LABELS = new Set([
   "variant",
   "show_state",
   "timer_ring",
-  "show_picture",
   "hold",
   "debug",
   "blank",
   ...LIST_OPTIONS,
+  ...PANEL_KEYS,
 ]);
 
 /**
@@ -50,15 +61,16 @@ const OWN_LABELS = new Set([
 const FORM_DEFAULTS: Record<string, unknown> = {
   variant: "default",
   timer_ring: true,
-  show_picture: true,
   blank: false,
 };
 
 /** Options the form offers for some domains only. */
 const ONLY_FOR: Record<string, readonly string[]> = {
   timer_ring: ["timer"],
-  show_picture: PICTURE_DOMAINS,
 };
+
+/** Options the panels write, from fields of their own. */
+const PANEL_OPTIONS = new Set(["background", "show_picture", "ring"]);
 
 /**
  * What the label, the line above the name, shows, as the form offers it. In
@@ -161,11 +173,18 @@ export interface FormContext {
   filament?: boolean;
   /** "Your own text" was chosen for the label, perhaps before a text was typed. */
   customLabel?: boolean;
+  /** The background chosen in the form, perhaps before its fields are filled in. */
+  backgroundChoice?: BackgroundChoice;
+  /** "A ring of your own" was chosen, perhaps before its value was set. */
+  customRing?: boolean;
 }
 
-/** Whether the card can show a picture: cover art, a camera's, a filament's colour. */
-const hasPicture = (domain: string, context: FormContext): boolean =>
-  PICTURE_DOMAINS.includes(domain) || context.filament === true;
+/** What fills the card by itself: cover art, a camera's picture, a filament's colour. */
+export function autoBackground(domain: string, context: FormContext): AutoBackground {
+  if (domain === "media_player") return "art";
+  if (domain === "camera") return "camera";
+  return context.filament ? "filament" : undefined;
+}
 
 /** The choice that stands for the entity's own hold action. */
 const defaultHoldOf = (context: FormContext): HoldChoice =>
@@ -206,12 +225,19 @@ function holdActionOf(
 export function formContext(
   entity: string | undefined,
   stateObj: HassEntity | undefined,
-  customHold = false,
-  customLabel = false,
+  chosen: Pick<FormContext, "customHold" | "customLabel" | "backgroundChoice" | "customRing"> = {},
 ): FormContext {
   const dimmable = hasBrightness(stateObj);
   const defaultHold = holdChoice(defaultAction("hold", entity, stateObj), { dimmable });
-  return { dimmable, defaultHold, customHold, customLabel, filament: isFilament(stateObj) };
+  return {
+    dimmable,
+    defaultHold,
+    customHold: chosen.customHold ?? false,
+    customLabel: chosen.customLabel ?? false,
+    ...(chosen.backgroundChoice ? { backgroundChoice: chosen.backgroundChoice } : {}),
+    customRing: chosen.customRing ?? false,
+    filament: isFilament(stateObj),
+  };
 }
 
 const toList = (value: Value | Value[] | undefined): string[] | undefined =>
@@ -249,11 +275,14 @@ export function toFormData(
   context: FormContext = { dimmable: false },
 ): Record<string, unknown> {
   // The form would show an option never set as off or empty.
+  const domain = domainOf(config.entity || undefined);
   const data: Record<string, unknown> = {
     ...FORM_DEFAULTS,
     ...config,
-    label_choice: labelChoice(config, domainOf(config.entity || undefined), context),
+    label_choice: labelChoice(config, domain, context),
     hold: holdChoice(config.hold_action, context),
+    ...backgroundData(config, autoBackground(domain, context), context.backgroundChoice),
+    ...ringData(config, context.filament === true, context.customRing),
   };
   for (const option of LIST_OPTIONS) {
     if (data[option] === undefined) continue;
@@ -268,7 +297,7 @@ export function toFormData(
  * The form's data as a config: empty texts, empty lists and defaults left out.
  * A default the previous config wrote out stays. An option of another domain
  * keeps the value the config had. The hold choice becomes the hold action, the
- * label choice the label and info.
+ * label choice the label and info, the panels' fields the background and ring.
  */
 export function fromFormData(
   data: Record<string, unknown>,
@@ -285,16 +314,16 @@ export function fromFormData(
   if (hold !== undefined) config.hold_action = hold;
   const label =
     data.label_choice === undefined ? undefined : labelOf(data, before, domain, context);
+  const panels = data.background_choice !== undefined;
   for (const [key, value] of Object.entries(data)) {
     if (key === "hold" || key === "hold_action" || key === "label_choice") continue;
+    if (PANEL_KEYS.has(key) || (panels && PANEL_OPTIONS.has(key))) continue;
     if (label && (key === "label" || key === "info")) {
       // Where the label stood, so the YAML keeps its order.
       if (key === "label") Object.assign(config, label);
       continue;
     }
-    const offered =
-      key === "show_picture" ? hasPicture(domain, context) : ONLY_FOR[key]?.includes(domain);
-    if (key in ONLY_FOR && !offered) {
+    if (key in ONLY_FOR && !ONLY_FOR[key]?.includes(domain)) {
       if (before[key] !== undefined) config[key] = before[key];
       continue;
     }
@@ -308,6 +337,12 @@ export function fromFormData(
     config[key] = value;
   }
   if (label && !("label" in data)) Object.assign(config, label);
+  if (panels) {
+    const old = (previous ?? {}) as SquareButtonCardConfig;
+    Object.assign(config, backgroundFromData(data, old, autoBackground(domain, context)));
+    const ring = ringFromData(data, old, context.filament === true);
+    if (ring) config.ring = ring;
+  }
   return config as unknown as SquareButtonCardConfig;
 }
 
@@ -325,6 +360,8 @@ export function assertConfig(config: Record<string, unknown>): void {
       throw new Error(localize("error.yaml_only", pageLanguage(), { option }));
     }
   }
+  const option = panelCannotShow(config as unknown as SquareButtonCardConfig);
+  if (option) throw new Error(localize("error.yaml_shape", pageLanguage(), { option }));
 }
 
 const text = (label: string) => ({ label, selector: { text: {} } });
@@ -399,9 +436,14 @@ export function configSchema(
     { name: "show_state", selector: { boolean: {} } },
   ];
   if (domain === "timer") display.push({ name: "timer_ring", selector: { boolean: {} } });
-  if (hasPicture(domain, context)) {
-    display.push({ name: "show_picture", selector: { boolean: {} } });
-  }
+  const own = (key: string) => localize(key as StringKey, language);
+  const fills = autoBackground(domain, context);
+  const background = backgroundSchema(
+    own,
+    fills,
+    context.backgroundChoice ?? (fills ? "auto" : "none"),
+  );
+  const ring = ringSchema(own, context.filament === true, context.customRing ? "ring" : "none");
   const holds = HOLD_CHOICES.filter((value) => value !== "dimmer" || context.dimmable).map(
     (value) => ({ value, label: t(`editor.hold.${value}`) }),
   );
@@ -423,6 +465,8 @@ export function configSchema(
       ],
     },
     { name: "", type: "expandable", title: t("editor.section.display"), schema: display },
+    { name: "", type: "expandable", title: t("editor.section.background"), schema: background },
+    { name: "", type: "expandable", title: t("editor.section.ring"), schema: ring },
     {
       name: "",
       type: "expandable",
@@ -436,6 +480,7 @@ export function configSchema(
       schema: [
         listField("active", conditionFields(t), "state", "entity"),
         listField("disabled_when", conditionFields(t), "state_not", "entity"),
+        listField("blink", conditionFields(t), "state", "entity"),
       ],
     },
     {
@@ -488,7 +533,17 @@ const HELPERS = new Set([
   "editor.label_choice.helper",
   "editor.variant.helper",
   "editor.timer_ring.helper",
-  "editor.show_picture.helper",
+  "editor.background_choice.helper",
+  "editor.bg_picture_entity.helper",
+  "editor.bg_picture_attribute.helper",
+  "editor.bg_url.helper",
+  "editor.bg_color_entity.helper",
+  "editor.bg_color_attribute.helper",
+  "editor.ring_entity.helper",
+  "editor.ring_attribute.helper",
+  "editor.ring_max.helper",
+  "editor.ring_max_attribute.helper",
+  "editor.blink.helper",
   "editor.hold.helper",
   "editor.active.helper",
   "editor.disabled_when.helper",

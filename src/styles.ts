@@ -74,34 +74,34 @@ export const cardStyles = css`
   }
 
   /*
-   * A spool of filament: its colour fills the card. Text, ring and icon take
-   * the black or white with the higher contrast on that colour.
+   * A colour fills the card, such as a spool's filament. Text, ring and icon
+   * take the black or white with the higher contrast on that colour.
    */
-  ha-card.filament {
-    --ha-card-background: var(--sbc-filament);
-    background: var(--sbc-filament);
+  ha-card.painted {
+    --ha-card-background: var(--sbc-paint);
+    background: var(--sbc-paint);
     color: var(--sbc-ink);
   }
-  ha-card.filament[data-ink="light"] {
+  ha-card.painted[data-ink="light"] {
     --sbc-ink: #fff;
     --ha-ripple-color: white;
   }
-  ha-card.filament[data-ink="dark"] {
+  ha-card.painted[data-ink="dark"] {
     --sbc-ink: #000;
     --sbc-halo: rgba(255, 255, 255, 0.8);
   }
-  ha-card.filament[data-ink="light"] {
+  ha-card.painted[data-ink="light"] {
     --sbc-halo: rgba(0, 0, 0, 0.8);
   }
   /* A gradient on which no ink reads everywhere: an outline in the other colour. */
-  ha-card.filament.halo .label,
-  ha-card.filament.halo .name,
-  ha-card.filament.halo .level-text {
+  ha-card.painted.halo .label,
+  ha-card.painted.halo .name,
+  ha-card.painted.halo .level-text {
     text-shadow:
       0 0 2px var(--sbc-halo),
       0 0 4px var(--sbc-halo);
   }
-  ha-card.filament.halo .icon-cell {
+  ha-card.painted.halo .icon-cell {
     filter: drop-shadow(0 0 2px var(--sbc-halo));
   }
 
@@ -258,12 +258,12 @@ export const cardStyles = css`
 
   /*
    * A level, such as what is left of a spool: drawn as the timer's ring, still.
-   * On a filament's colour in its ink, with a stronger track to read on colour.
+   * On a card filled with colour in its ink, with a stronger track to read on colour.
    */
-  ha-card.filament .ring.level .track {
+  ha-card.painted .ring.level .track {
     opacity: 0.3;
   }
-  ha-card.filament .ring.level .left {
+  ha-card.painted .ring.level .left {
     stroke: var(--sbc-ink);
   }
 
@@ -294,7 +294,7 @@ export const cardStyles = css`
     color: var(--primary-text-color);
   }
 
-  ha-card.filament .level-text {
+  ha-card.painted .level-text {
     color: var(--sbc-ink);
   }
 

@@ -124,7 +124,9 @@ hold_action:
   action: more-info
 ```
 
-To keep the icon instead, switch off **Picture over the whole card** (`show_picture: false`).
+To keep the icon instead, set **What fills the card** to **Nothing** (`background: none`). A
+camera's picture can also fill another card, such as the switch that turns the camera on,
+see [Backgrounds](#backgrounds).
 
 ### Filament of a 3D printer
 
@@ -152,9 +154,10 @@ has its ring blink slowly, or its icon when the ring is not there. With reduced 
 in the system, it stays still; a screen reader hears "in use".
 
 The card knows such a sensor by its attributes: a `color`, a `remain` and the id of a tray
-or a filament. Switch off **Picture over the whole card** for the usual sensor card. Your own
-`name`, `label`, `ring` and `blink` come before what the card takes from the spool, see
-[Texts and rings from Home Assistant](#texts-and-rings-from-home-assistant).
+or a filament. Set **What fills the card** to **Nothing** (`background: none`) for the usual
+sensor card. Your own `name`, `label`, `ring`, `blink` and `background` come before what the
+card takes from the spool, see [Texts and rings from Home Assistant](#texts-and-rings-from-home-assistant)
+and [Backgrounds](#backgrounds).
 
 ### From the keyboard
 
@@ -236,7 +239,8 @@ rest you never have to write YAML, but you can: the names in the tables are the 
 | `variant` | Style | `default`: inverted when on. `alarm`: red when on, for alarm flags. `neutral`: never inverted, for scenes, scripts and links. `icon`: never inverted, the icon turns the accent colour when on. | `default` |
 | `show_state` | Show the state instead of the name | The name line shows the state, such as "Cleaning". | Off |
 | `timer_ring` | Countdown ring | Timers only: the ring with the minutes left in place of the icon. Switch it off to keep the icon. | On |
-| `show_picture` | Picture over the whole card | Media players, cameras and spools of filament only: the cover art, the camera's picture or the filament's colour fills the card, see [Cover art and camera pictures](#cover-art-and-camera-pictures) and [Filament of a 3D printer](#filament-of-a-3d-printer). Switch it off to keep the icon. | On |
+| `background` | Background: What fills the card | `none`, a `picture`, a `camera` or a `color`, see [Backgrounds](#backgrounds). | What the entity brings: cover art, a camera's picture, a spool's colour, see [Cover art and camera pictures](#cover-art-and-camera-pictures) and [Filament of a 3D printer](#filament-of-a-3d-printer) |
+| `show_picture` | YAML only | `false` is the same as `background: none`, which takes its place. | On |
 
 ### Interactions
 
@@ -333,8 +337,8 @@ card that has a `disabled` key.
 |---|---|---|
 | `icons` | Icons: the first entry that holds sets the icon | A list of an icon with conditions. The first entry whose conditions hold sets the icon; if none holds, `icon` counts. |
 | `icon_spin` | Spinning icon: the first entry that holds sets the time per turn | A list of a time with conditions. The icon turns while an entry holds, one turn per that time: `2s`, `500ms` or a number of seconds. |
-| `ring` | YAML only | A ring in place of the icon, filled as far as a value is of a maximum, see [Texts and rings from Home Assistant](#texts-and-rings-from-home-assistant). |
-| `blink` | YAML only | A list of conditions. The icon, or the ring, blinks slowly while all of them hold. |
+| `ring` | Ring: Ring in place of the icon | A ring in place of the icon, filled as far as a value is of a maximum, see [Texts and rings from Home Assistant](#texts-and-rings-from-home-assistant). |
+| `blink` | Blink while all of these hold | A list of conditions. The icon, or the ring, blinks slowly while all of them hold. |
 
 The colour of the icon follows the card, as [What the card does](#what-the-card-does)
 describes: the accent colour when on, else grey, or blue for a button, a scene or a script.
@@ -421,6 +425,9 @@ name:
   attribute: filament_name
 label:
   attribute: material
+background:
+  color:
+    attribute: filament_color_hex
 ring:
   value:
     attribute: remaining_weight
@@ -443,9 +450,62 @@ blink:
     state: "on"
 ```
 
-The visual editor does not show these yet. A card whose name or label comes from Home
-Assistant opens in YAML; `ring` and `blink` stay as they are while you change other options
-in the form.
+In the visual editor, the **Ring** panel sets a ring: an entity, empty for the card's own,
+and an attribute, empty for its state. **Full at, from an attribute** reads the same entity,
+such as `initial_weight`. **Blink while all of these hold** is a list as `active` is. A ring
+of a fixed number, or one whose maximum comes from another entity, opens in YAML, as does a
+card whose name or label comes from Home Assistant.
+
+### Backgrounds
+
+Left out, the entity brings its own background: a media player's cover art, a camera's
+picture, a spool's colour. `background` says what fills the card instead:
+
+| Under `background:` you write              | What fills the card                                              |
+| ------------------------------------------ | ---------------------------------------------------------------- |
+| `none`                                     | Nothing: the icon, as on any card                                |
+| `picture: /local/hall.jpg`                 | A picture, from an address                                       |
+| `picture: { entity: image.doorbell }`      | The picture of another entity, its `entity_picture`              |
+| `picture: { attribute: entity_picture }`   | A picture whose address is in an attribute                       |
+| `camera: camera.porch`                     | A camera's live picture while it streams, else its still image   |
+| `color: "#1E88E5"`                         | A colour: `"#RRGGBB"`, `"#RGB"`, or `[r, g, b]`                  |
+| `color: ["#FFFFFF", "#F4EE2A"]`            | Several colours side by side                                     |
+| `color: { attribute: rgb_color }`          | A colour from Home Assistant, here a light's own                 |
+
+A picture shows how the card stands: it is in colour while the card is on and grey while
+it is off. That holds for a card that switches something, such as a light or a switch, and
+for a media player. A camera's still image is grey while the camera does not stream. With
+conditions under `active`, those decide. On a sensor, a picture stays in colour. The name
+and label are white over a shade, as on cover art.
+
+A colour does not invert when the card is on: text, ring and icon are black or white,
+whichever reads better, as on a spool. While there is no colour to read, such as the
+`rgb_color` of a light that is off, the card looks as usual. While the card's entity is
+unavailable, it shows that and no background.
+
+A light in its own colour while it is on:
+
+```yaml
+type: custom:square-button-card
+entity: light.living_room
+background:
+  color:
+    attribute: rgb_color
+```
+
+The switch of a camera, with the camera's picture:
+
+```yaml
+type: custom:square-button-card
+entity: switch.workshop_camera
+name: Workshop
+background:
+  camera: camera.workshop
+```
+
+In the visual editor, the **Background** panel offers each of these: the colour with a
+colour picker, a value from Home Assistant as an entity, empty for the card's own, and an
+attribute. Several colours side by side open in YAML.
 
 ### Diagnostics
 
@@ -524,7 +584,7 @@ A media player that shows its icon and not the cover art, and opens its details 
 ```yaml
 type: custom:square-button-card
 entity: media_player.kitchen_speaker
-show_picture: false
+background: none
 tap_action:
   action: more-info
 ```
@@ -635,7 +695,7 @@ a card:
 
 | Quality scale theme | What this card does |
 |---|---|
-| Setup in the interface | Every option is in the visual editor, the condition and icon lists included. YAML is never required. |
+| Setup in the interface | Every option is in the visual editor: the condition and icon lists, the background and the ring included. Only a name or label from Home Assistant, a ring of a fixed number and several colours side by side need YAML. |
 | Discovery | What a tap does, the label, the slider, the timer ring, the person layout, the cover art and the camera picture follow from the entity by themselves. The card is suggested for the kinds of entity it knows when you add a card. |
 | Translations | All texts are in language files, English and German. States, names and zones use Home Assistant's own wording. More languages can be added. |
 | Unavailable devices | Unavailable, unknown and missing entities are shown cleanly, with at most one message in the browser's log. |

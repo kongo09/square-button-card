@@ -65,16 +65,17 @@ describe("editor element", () => {
     const editor = await mount(hass, { name: "Sofa" });
     const form = formOf(editor);
     expect(form.hass).toBe(hass);
-    expect(form.data).toEqual({
+    expect(form.data).toMatchObject({
       type: TYPE,
       entity: "light.sofa",
       name: "Sofa",
       timer_ring: true,
-      show_picture: true,
       blank: false,
       variant: "default",
       label_choice: "auto",
       hold: "none",
+      background_choice: "none",
+      ring_choice: "none",
     });
     expect(form.computeLabel({ name: "variant" })).toBe("Stil");
     // Fields without a word of the card's own get Home Assistant's.
@@ -225,6 +226,47 @@ describe("editor element", () => {
     await choose({ label_choice: "count" });
     expect(configs.at(-1)).toMatchObject({ info: "count" });
     expect(configs.at(-1)?.label).toBeUndefined();
+  });
+
+  it("keeps a background or a ring chosen before its fields are filled in", async () => {
+    const editor = await mount(makeHass([SOFA_ON]));
+    const names = () => flat(formOf(editor).schema).map((item) => item.name);
+    const configs: SquareButtonCardConfig[] = [];
+    editor.addEventListener("config-changed", (event) => {
+      const config = (event as CustomEvent<{ config: SquareButtonCardConfig }>).detail.config;
+      configs.push(config);
+      editor.setConfig(config);
+    });
+    const choose = async (value: Record<string, unknown>) => {
+      formOf(editor).dispatchEvent(
+        new CustomEvent("value-changed", {
+          detail: { value: { ...formOf(editor).data, ...value } },
+        }),
+      );
+      await editor.updateComplete;
+    };
+    expect(names()).not.toContain("bg_camera");
+
+    await choose({ background_choice: "camera" });
+    expect(configs.at(-1)?.background).toBeUndefined();
+    expect(formOf(editor).data.background_choice).toBe("camera");
+    expect(names()).toContain("bg_camera");
+
+    await choose({ bg_camera: "camera.porch" });
+    expect(configs.at(-1)?.background).toEqual({ camera: "camera.porch" });
+
+    await choose({ background_choice: "color", bg_color: [30, 136, 229] });
+    expect(configs.at(-1)?.background).toEqual({ color: "#1E88E5" });
+    expect(names()).toContain("bg_color");
+    expect(names()).not.toContain("bg_camera");
+
+    await choose({ ring_choice: "ring" });
+    expect(configs.at(-1)?.ring).toEqual({ value: { entity: "light.sofa" } });
+    expect(names()).toContain("ring_attribute");
+
+    await choose({ ring_choice: "none" });
+    expect(configs.at(-1)?.ring).toBeUndefined();
+    expect(names()).not.toContain("ring_attribute");
   });
 
   it("refuses a config the form would damage, so Home Assistant shows YAML", () => {

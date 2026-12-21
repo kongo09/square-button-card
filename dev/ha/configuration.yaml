@@ -218,6 +218,7 @@ template:
         attributes:
           filament_name: Galaxy Black
           material: PETG
+          filament_color_hex: 2B2D42
           remaining_weight: "{{ 750.5 }}"
           initial_weight: "{{ 1000 }}"
 

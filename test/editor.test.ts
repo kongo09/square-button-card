@@ -27,11 +27,19 @@ describe("toFormData", () => {
       type: "custom:square-button-card",
       entity: "light.sofa",
       timer_ring: true,
-      show_picture: true,
       blank: false,
       variant: "default",
       label_choice: "auto",
       hold: "none",
+      background_choice: "none",
+      background_of: "light.sofa",
+      ring_choice: "none",
+      ring_entity: undefined,
+      ring_attribute: undefined,
+      ring_max: undefined,
+      ring_max_attribute: undefined,
+      ring_text: "value",
+      ring_of: "light.sofa",
     });
     expect(toFormData(card({ timer_ring: false, variant: "alarm" }))).toMatchObject({
       timer_ring: false,
@@ -133,42 +141,46 @@ describe("fromFormData", () => {
     ).toEqual({ entity: "timer.pause", timer_ring: true });
   });
 
-  it("keeps the picture switch for a media player and a camera, and an old one elsewhere", () => {
-    for (const id of ["media_player.tv", "camera.porch"]) {
-      expect(fromFormData({ entity: id, show_picture: false })).toEqual({
-        entity: id,
-        show_picture: false,
-      });
-      expect(fromFormData({ entity: id, show_picture: true })).toEqual({ entity: id });
-    }
-    expect(fromFormData({ entity: "light.a", show_picture: false })).toEqual({ entity: "light.a" });
-    expect(
-      fromFormData({ entity: "light.a", show_picture: true }, card({ show_picture: false })),
-    ).toEqual({ entity: "light.a", show_picture: false });
-  });
-
-  it("keeps a ring and blinking, which the form does not show yet", () => {
+  it("keeps a ring, blinking and a background through the form", () => {
     const ring = { value: { attribute: "level" }, max: 50 };
     const blink = [{ state: "on" }];
-    const config = card({ entity: "sensor.tank", ring, blink });
+    const background = { color: { attribute: "rgb_color" } };
+    const config = card({ entity: "sensor.tank", ring, blink, background });
     expect(fromFormData(toFormData(config), config)).toEqual({
       type: "custom:square-button-card",
       entity: "sensor.tank",
-      ring,
       blink,
+      background,
+      ring,
     });
+    for (const old of [
+      card({ entity: "media_player.tv", background: "none" }),
+      card({ entity: "media_player.tv", show_picture: false }),
+      card({ entity: "media_player.tv", show_picture: true }),
+      card({ entity: "light.a", show_picture: false }),
+    ]) {
+      expect(fromFormData(toFormData(old), old)).toEqual(old);
+    }
   });
 
-  it("keeps the picture switch for a spool of filament, which is a sensor", () => {
-    const spool = formContext(SPOOL.entity_id, SPOOL);
-    expect(
-      fromFormData({ entity: SPOOL.entity_id, show_picture: false }, undefined, spool),
-    ).toEqual({
-      entity: SPOOL.entity_id,
-      show_picture: false,
+  it("the panels write the background and the ring", () => {
+    const data = {
+      ...toFormData(card({ entity: "media_player.tv" })),
+      background_choice: "none",
+      ring_choice: "ring",
+      ring_attribute: "volume_level",
+      ring_max: 1,
+    };
+    expect(fromFormData(data, card({ entity: "media_player.tv" }))).toEqual({
+      type: "custom:square-button-card",
+      entity: "media_player.tv",
+      background: "none",
+      ring: { value: { attribute: "volume_level" }, max: 1 },
     });
-    expect(fromFormData({ entity: "sensor.power", show_picture: false })).toEqual({
-      entity: "sensor.power",
+    // Without the panels' fields, as from a form of an older card, the options pass as they are.
+    expect(fromFormData({ entity: "light.a", show_picture: false })).toEqual({
+      entity: "light.a",
+      show_picture: false,
     });
   });
 
@@ -307,13 +319,23 @@ describe("formContext", () => {
       defaultHold: "dimmer",
       customHold: false,
       customLabel: false,
+      customRing: false,
       filament: false,
     });
-    expect(formContext("media_player.walkman", WALKMAN, true, true)).toEqual({
+    expect(
+      formContext("media_player.walkman", WALKMAN, {
+        customHold: true,
+        customLabel: true,
+        backgroundChoice: "camera",
+        customRing: true,
+      }),
+    ).toEqual({
       dimmable: false,
       defaultHold: "info",
       customHold: true,
       customLabel: true,
+      backgroundChoice: "camera",
+      customRing: true,
       filament: false,
     });
     expect(formContext(SPOOL.entity_id, SPOOL).filament).toBe(true);
@@ -343,7 +365,7 @@ describe("assertConfig", () => {
     }).toThrow('Entry 1 of "active": only state conditions are supported.');
   });
 
-  it("hands a text from Home Assistant over to YAML; a ring and blinking pass", () => {
+  it("hands what the form cannot show over to YAML; a ring and blinking pass", () => {
     expect(() => {
       assertConfig({ entity: "sensor.a", label: { attribute: "type" } });
     }).toThrow('"label" comes from Home Assistant.');
@@ -351,8 +373,18 @@ describe("assertConfig", () => {
       assertConfig({ entity: "sensor.a", name: { entity: "sensor.b" } });
     }).toThrow('"name" comes from Home Assistant.');
     expect(() => {
-      assertConfig({ entity: "sensor.a", ring: { value: 3 }, blink: [{ state: "on" }] });
+      assertConfig({
+        entity: "sensor.a",
+        ring: { value: { attribute: "x" }, max: { attribute: "y" } },
+        blink: [{ state: "on" }],
+      });
     }).not.toThrow();
+    expect(() => {
+      assertConfig({ entity: "sensor.a", ring: { value: 3 } });
+    }).toThrow('"ring" is written in a way the visual editor cannot show yet');
+    expect(() => {
+      assertConfig({ entity: "sensor.a", background: { color: ["#FFF", "#000"] } });
+    }).toThrow('"background" is written in a way');
   });
 
   it("accepts an entry the form shows half filled in: the preview names what is missing", () => {
@@ -408,11 +440,14 @@ describe("configSchema", () => {
       "label_choice",
       "variant",
       "show_state",
+      "background_choice",
+      "ring_choice",
       "tap_action",
       "hold",
       "double_tap_action",
       "active",
       "disabled_when",
+      "blink",
       "icons",
       "icon_spin",
       "debug",
@@ -420,31 +455,28 @@ describe("configSchema", () => {
     ]);
     expect(schema.filter((item) => item.type === "expandable").map((item) => item.title)).toEqual([
       "Display",
+      "Background",
+      "Ring",
       "Interactions",
-      "When on, when greyed out",
+      "When on, greyed out or blinking",
       "Icon by state",
     ]);
   });
 
-  it("offers the picture switch only for a media player and a camera", () => {
-    const display = (entity: string) => {
-      const section = configSchema("en", entity).find((item) => item.title === "Display");
-      return names(section?.schema ?? []);
+  it("offers what the entity brings as its first background", () => {
+    const first = (entity: string, context: FormContext = plain) => {
+      const choice = flat(configSchema("en", entity, context)).find(
+        (item) => item.name === "background_choice",
+      );
+      const select = choice?.selector?.select as { options: { value: string; label: string }[] };
+      return select.options[0];
     };
-    expect(display("media_player.tv")).toEqual([
-      "label_choice",
-      "variant",
-      "show_state",
-      "show_picture",
-    ]);
-    expect(display("camera.porch")).toContain("show_picture");
-    for (const entity of ["light.a", "person.alex", "timer.pause", "sensor.power", ""]) {
-      expect(display(entity)).not.toContain("show_picture");
+    expect(first("media_player.tv")?.label).toBe("Its cover art, in grey while it does not play");
+    expect(first("camera.porch")?.label).toBe("Its picture, in grey while it does not stream");
+    expect(first(SPOOL.entity_id, formContext(SPOOL.entity_id, SPOOL))?.value).toBe("auto");
+    for (const entity of ["light.a", "person.alex", "sensor.power", ""]) {
+      expect(first(entity)?.value).toBe("none");
     }
-    const spool = configSchema("en", SPOOL.entity_id, formContext(SPOOL.entity_id, SPOOL));
-    expect(names(spool.find((item) => item.title === "Display")?.schema ?? [])).toContain(
-      "show_picture",
-    );
   });
 
   it("offers the ring switch only for a timer", () => {
@@ -598,8 +630,9 @@ describe("labels and helpers", () => {
     expect(computeHelper("en", { name: "hold" })).toBe(
       "What a press and hold does. Unless you choose otherwise: the brightness slider for a light that can be dimmed, the details of a media player, nothing for anything else.",
     );
-    expect(computeLabel("de", { name: "show_picture" })).toBe("Bild über die ganze Karte");
-    expect(computeHelper("en", { name: "show_picture" })).toMatch(/^A media player's cover art/);
+    expect(computeLabel("de", { name: "background_choice" })).toBe("Was die Karte füllt");
+    expect(computeHelper("en", { name: "ring_max" })).toBe("Empty: 100.");
+    expect(computeLabel("de", { name: "blink" })).toBe("Blinken, solange alle diese zutreffen");
     expect(computeHelper("en", { name: "hold_action" })).toBeUndefined();
     expect(computeHelper("en", { name: "name" })).toBeUndefined();
   });

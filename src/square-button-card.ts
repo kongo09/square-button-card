@@ -376,12 +376,12 @@ export class SquareButtonCard extends LitElement {
     // Off for assistive technology only while a tap, which is what they press, does nothing.
     const offForTap = look.blocked && !mayRun(this._actionFor("tap"), look);
     const cover = this._coverOf(look);
-    const filament = look.filament;
+    const { filament, paint } = look;
     const classes = [
       look.appearance,
       cover ? "covered" : "",
-      filament ? "filament" : "",
-      filament?.halo ? "halo" : "",
+      paint ? "painted" : "",
+      paint?.halo ? "halo" : "",
       look.disabled ? "disabled" : "",
       look.unavailable ? "unavailable" : "",
       interactive ? "" : "blocked",
@@ -392,8 +392,8 @@ export class SquareButtonCard extends LitElement {
     return html`
       <ha-card
         class=${classes}
-        data-ink=${filament?.ink ?? nothing}
-        style=${filament ? `--sbc-filament: ${filament.background}` : nothing}
+        data-ink=${paint?.ink ?? nothing}
+        style=${paint ? `--sbc-paint: ${paint.background}` : nothing}
         role=${interactive ? "button" : nothing}
         tabindex=${interactive ? "0" : nothing}
         aria-label=${ariaLabel || nothing}

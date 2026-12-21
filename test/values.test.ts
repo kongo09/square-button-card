@@ -1,8 +1,8 @@
 // Texts and numbers from Home Assistant, and the ring they fill.
 
 import { describe, expect, it } from "vitest";
-import type { HomeAssistant } from "../src/types";
-import { numberOf, percentRing, ringOf, sourceEntities, textOf } from "../src/values";
+import type { HomeAssistant, SquareButtonCardConfig } from "../src/types";
+import { numberOf, percentRing, rawOf, ringOf, sourceEntities, textOf } from "../src/values";
 import { card, entity, makeHass, SPOOL } from "./fixtures";
 
 const SPOOLMAN = entity("sensor.spoolman_spool_3", "750.5", {
@@ -127,6 +127,29 @@ describe("ringOf", () => {
   });
 });
 
+describe("rawOf", () => {
+  const hass = makeHass([SPOOLMAN, entity("image.door", "x", { entity_picture: "/door.jpg" })]);
+
+  it("a value as Home Assistant has it, not formatted", () => {
+    expect(rawOf(hass, { attribute: "colors" }, id)).toEqual(["#000000", "#333333"]);
+    expect(rawOf(hass, { attribute: "remaining_weight" }, id)).toBe(750.5);
+    expect(rawOf(hass, { entity: id }, undefined)).toBe("750.5");
+    expect(rawOf(hass, { attribute: "missing" }, id)).toBeUndefined();
+  });
+
+  it("a fixed value as it is", () => {
+    expect(rawOf(hass, "#FFF", id)).toBe("#FFF");
+    expect(rawOf(hass, [1, 2, 3], id)).toEqual([1, 2, 3]);
+  });
+
+  it("a source without an attribute reads the one asked for", () => {
+    expect(rawOf(hass, { entity: "image.door" }, id, "entity_picture")).toBe("/door.jpg");
+    expect(rawOf(hass, { entity: "image.door", attribute: "nope" }, id, "entity_picture")).toBe(
+      undefined,
+    );
+  });
+});
+
 describe("sourceEntities", () => {
   it("the entities of the texts and of the ring", () => {
     expect(
@@ -142,5 +165,16 @@ describe("sourceEntities", () => {
     expect(sourceEntities(card({ name: "Fixed", label: { attribute: "x" } }), undefined)).toEqual(
       [],
     );
+  });
+
+  it("the entities of the background", () => {
+    const of = (background: SquareButtonCardConfig["background"]) =>
+      sourceEntities(card({ background }), "light.desk");
+    expect(of({ color: { attribute: "rgb_color" } })).toEqual(["light.desk"]);
+    expect(of({ color: [1, 2, 3] })).toEqual([]);
+    expect(of({ picture: { entity: "image.door" } })).toEqual(["image.door"]);
+    expect(of({ picture: "/local/a.jpg" })).toEqual([]);
+    expect(of({ camera: "camera.porch" })).toEqual(["camera.porch"]);
+    expect(of("none")).toEqual([]);
   });
 });

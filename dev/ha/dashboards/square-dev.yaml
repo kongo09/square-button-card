@@ -374,6 +374,65 @@ views:
             entity: sensor.power_consumption
             name: No line
             info: none
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Backgrounds (background:)
+          - type: custom:square-button-card
+            entity: light.kitchen_lights
+            name: Light colour
+            background:
+              color:
+                attribute: rgb_color
+          - type: custom:square-button-card
+            entity: light.bed_light
+            name: Light off
+            background:
+              color:
+                attribute: rgb_color
+          - type: custom:square-button-card
+            entity: switch.decorative_lights
+            name: Picture, off
+            background:
+              picture:
+                entity: media_player.walkman
+          - type: custom:square-button-card
+            entity: input_boolean.presence_simulation
+            name: Camera
+            background:
+              camera: camera.demo_camera_png
+          - type: custom:square-button-card
+            entity: script.movie_mode
+            name: Fixed blue
+            background:
+              color: "#1E88E5"
+          - type: custom:square-button-card
+            entity: sensor.outside_temperature
+            name: Gradient
+            background:
+              color:
+                - "#2B2D42"
+                - "#EF233C"
+          - type: custom:square-button-card
+            entity: sensor.spoolman_spool_3
+            name:
+              attribute: filament_name
+            label:
+              attribute: material
+            background:
+              color:
+                attribute: filament_color_hex
+            ring:
+              value:
+                attribute: remaining_weight
+              max:
+                attribute: initial_weight
+              text: percent
+          - type: custom:square-button-card
+            entity: media_player.walkman
+            name: No art
+            background: none
   - title: Four columns
     path: columns
     type: sections

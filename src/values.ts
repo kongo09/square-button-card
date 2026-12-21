@@ -14,7 +14,7 @@ import type {
 } from "./types";
 
 const isSource = (value: unknown): value is ValueSource =>
-  typeof value === "object" && value !== null;
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** The entity a source reads: its own, else the card's. */
 const entityOf = (source: ValueSource, cardEntity: string | undefined) =>
@@ -54,6 +54,22 @@ export function textOf(
   return typeof value === "string" || typeof value === "number" || typeof value === "boolean"
     ? String(value)
     : JSON.stringify(value);
+}
+
+/**
+ * A value as Home Assistant has it, not formatted: a fixed value as it is,
+ * undefined when the state or attribute is not there. A source without an
+ * attribute reads `whole`: the state, or an attribute such as `entity_picture`.
+ */
+export function rawOf(
+  hass: HomeAssistant,
+  source: unknown,
+  cardEntity: string | undefined,
+  whole?: string,
+): unknown {
+  if (!isSource(source)) return source;
+  const wanted = source.attribute === undefined && whole ? { ...source, attribute: whole } : source;
+  return read(hass, wanted, cardEntity)?.value;
 }
 
 /** A number, or undefined when the state or attribute is not one. */
@@ -120,12 +136,21 @@ export function ringOf(
   return text === "percent" ? view : { ...view, text: undefined };
 }
 
-/** The entities the texts and the ring of a config read. */
+/** The entities the texts, the ring and the background of a config read. */
 export function sourceEntities(
   config: SquareButtonCardConfig,
   cardEntity: string | undefined,
 ): string[] {
-  const sources = [config.name, config.label, config.ring?.value, config.ring?.max];
+  const background = typeof config.background === "object" ? config.background : undefined;
+  const sources = [
+    config.name,
+    config.label,
+    config.ring?.value,
+    config.ring?.max,
+    background && "picture" in background ? background.picture : undefined,
+    background && "color" in background ? background.color : undefined,
+    background && "camera" in background ? { entity: background.camera } : undefined,
+  ];
   return sources
     .filter(isSource)
     .map((source) => entityOf(source, cardEntity))

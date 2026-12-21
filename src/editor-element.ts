@@ -7,6 +7,7 @@ import { LitElement, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
 import { domainOf } from "./domain";
 import {
+  autoBackground,
   assertConfig,
   computeHelper,
   computeLabel,
@@ -19,6 +20,7 @@ import {
   type FormContext,
   type FormSchema,
 } from "./editor";
+import { backgroundChoice, ringChoice, type BackgroundChoice } from "./editor-panels";
 import type { HomeAssistant, SquareButtonCardConfig } from "./types";
 
 export const EDITOR_TAG = "square-button-card-editor";
@@ -62,6 +64,12 @@ export class SquareButtonCardEditor extends LitElement {
   /** "Your own text" is chosen for the label, perhaps before a text is typed. */
   @state() private _customLabel = false;
 
+  /** The background chosen, perhaps before its fields are filled in. */
+  @state() private _background?: BackgroundChoice;
+
+  /** "A ring of your own" is chosen, perhaps before its value is set. */
+  @state() private _customRing = false;
+
   private _form?: { key: string; schema: FormSchema[] };
 
   /** Throws for a config the form would damage: Home Assistant then shows YAML. */
@@ -77,7 +85,12 @@ export class SquareButtonCardEditor extends LitElement {
   private _context(): FormContext {
     const entity = this._config?.entity || undefined;
     const stateObj = entity === undefined ? undefined : this.hass?.states[entity];
-    return formContext(entity, stateObj, this._customHold, this._customLabel);
+    return formContext(entity, stateObj, {
+      customHold: this._customHold,
+      customLabel: this._customLabel,
+      ...(this._background ? { backgroundChoice: this._background } : {}),
+      customRing: this._customRing,
+    });
   }
 
   /**
@@ -89,13 +102,33 @@ export class SquareButtonCardEditor extends LitElement {
     const context = this._context();
     const domain = domainOf(entity || undefined);
     const custom = holdChoice(this._config?.hold_action, context) === "custom";
-    const text = labelChoice(this._config ?? {}, domain, context) === "text";
-    const blank = this._config?.blank === true;
-    const key = [language ?? "", domain, context.dimmable, context.filament, custom, text, blank]
+    const config = this._config ?? { type: "" };
+    const text = labelChoice(config, domain, context) === "text";
+    const fills = autoBackground(domain, context);
+    const background = backgroundChoice(config, fills, context.backgroundChoice);
+    const ring = ringChoice(config, context.filament === true, context.customRing) === "ring";
+    const blank = config.blank === true;
+    const key = [
+      language ?? "",
+      domain,
+      context.dimmable,
+      context.filament,
+      custom,
+      text,
+      background,
+      ring,
+      blank,
+    ]
       .map(String)
       .join("|");
     if (this._form?.key !== key) {
-      const own = { ...context, customHold: custom, customLabel: text };
+      const own = {
+        ...context,
+        customHold: custom,
+        customLabel: text,
+        backgroundChoice: background,
+        customRing: ring,
+      };
       this._form = { key, schema: configSchema(language, entity, own, blank) };
     }
     return this._form.schema;
@@ -105,6 +138,8 @@ export class SquareButtonCardEditor extends LitElement {
     event.stopPropagation();
     this._customHold = event.detail.value.hold === "custom";
     this._customLabel = event.detail.value.label_choice === "text";
+    this._background = event.detail.value.background_choice as BackgroundChoice | undefined;
+    this._customRing = event.detail.value.ring_choice === "ring";
     const config = fromFormData(event.detail.value, this._config, this._context());
     this.dispatchEvent(
       new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }),

@@ -82,6 +82,21 @@ export interface RingConfig {
   text?: RingText;
 }
 
+/** A fixed colour ("#1E88E5", [30, 136, 229], or a list for a gradient), or one from Home Assistant. */
+export type ColorSource = string | number[] | string[] | ValueSource;
+
+/**
+ * What fills the card. Left out: what the entity brings by itself, such as a
+ * media player's cover art. "none": nothing, only the icon.
+ */
+export type BackgroundConfig =
+  | "none"
+  /** A picture: an address, or one from Home Assistant; an entity's `entity_picture` by default. */
+  | { picture: TextSource }
+  /** A camera's stream while it streams, else its still image. */
+  | { camera: string }
+  | { color: ColorSource };
+
 /** An icon to show while its condition holds. */
 export interface IconRule extends Condition {
   icon: string;
@@ -124,7 +139,9 @@ export interface SquareButtonCardConfig {
   show_state?: boolean;
   /** A timer's countdown ring in place of the icon. Default on. */
   timer_ring?: boolean;
-  /** A media player's cover art, a camera's picture over the whole card. Default on. */
+  /** What fills the card. Default: what the entity brings, such as cover art. */
+  background?: BackgroundConfig;
+  /** Off is the same as `background: none`, which takes its place. Default on. */
   show_picture?: boolean;
   /** What the line above the name shows. Default: a light's brightness, a sensor's state. */
   info?: LightInfo;

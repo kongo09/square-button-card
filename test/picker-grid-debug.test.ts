@@ -154,11 +154,11 @@ describe("debugText", () => {
     ]);
     const slot1 = card({ entity: SPOOL.entity_id });
     expect(debugText("1", spools, slot1, computeLook(spools, slot1, NOW))).toContain(
-      "filament: #042F56, light ink, 68 % left",
+      "colour: #042F56, light ink\nfilament: 68 % left",
     );
     const slot2 = card({ entity: "sensor.ams_slot_2" });
     expect(debugText("1", spools, slot2, computeLook(spools, slot2, NOW))).toContain(
-      "filament: #042F56, light ink, left unknown, in use",
+      "filament: left unknown, in use",
     );
     const level = card({
       entity: SPOOL.entity_id,
@@ -171,6 +171,18 @@ describe("debugText", () => {
     const broken = card({ entity: SPOOL.entity_id, ring: { value: { attribute: "name" } } });
     expect(debugText("1", spools, broken, computeLook(spools, broken, NOW))).toContain(
       "ring: no number in value or max, icon shown",
+    );
+    const painted = card({ background: { color: ["#FFFFFF", "#000000"] } });
+    expect(debugText("1", spools, painted, computeLook(spools, painted, NOW))).toContain(
+      'colour: linear-gradient(135deg, #FFFFFF, #000000), light ink, outlined\nbackground: {"color":["#FFFFFF","#000000"]}\n',
+    );
+    const unpainted = card({ background: { color: { entity: "sensor.nowhere" } } });
+    expect(debugText("1", spools, unpainted, computeLook(spools, unpainted, NOW))).toContain(
+      'background: {"color":{"entity":"sensor.nowhere"}}, nothing to show',
+    );
+    const plain = card({ entity: SPOOL.entity_id, background: "none" });
+    expect(debugText("1", spools, plain, computeLook(spools, plain, NOW))).not.toContain(
+      "background:",
     );
     const noEntity = card({ active: [{ state: "on" }] });
     expect(

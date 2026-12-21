@@ -355,7 +355,8 @@ describe("a spool of filament", () => {
       colors: "ink",
       label: "PLA Matte",
       name: "Dark Blue",
-      filament: { background: "#042F56", ink: "light", remain: 68 },
+      paint: { background: "#042F56", ink: "light" },
+      filament: { remain: 68 },
     });
   });
 

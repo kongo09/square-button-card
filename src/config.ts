@@ -1,6 +1,7 @@
 // Checks a configuration before the card takes it. Pure: returns what is
 // wrong as a translation key, the card turns it into text.
 
+import { paintOf } from "./color";
 import type { StringKey } from "./localize";
 import type { Gesture } from "./types";
 
@@ -53,6 +54,39 @@ function ringProblem(ring: unknown): ConfigProblem | undefined {
   }
   if (ring.text !== undefined && !(RING_TEXTS as readonly unknown[]).includes(ring.text)) {
     return { key: "error.ring_text", values: { values: RING_TEXTS.join(", ") } };
+  }
+  return undefined;
+}
+
+export const BACKGROUNDS = ["picture", "camera", "color"] as const;
+
+/**
+ * `none`, or exactly one of: a picture (an address, or a source), a camera,
+ * a colour (one that can be read, or a source).
+ */
+function backgroundProblem(background: unknown): ConfigProblem | undefined {
+  if (background === "none") return undefined;
+  const keys = isObject(background) ? Object.keys(background) : [];
+  const [kind] = keys;
+  if (
+    !isObject(background) ||
+    keys.length !== 1 ||
+    !(BACKGROUNDS as readonly unknown[]).includes(kind)
+  ) {
+    return { key: "error.background", values: { values: ["none", ...BACKGROUNDS].join(", ") } };
+  }
+  const { picture, camera, color } = background;
+  if (
+    kind === "picture" &&
+    !((typeof picture === "string" && picture !== "") || isSource(picture))
+  ) {
+    return { key: "error.text_source", values: { option: "background.picture" } };
+  }
+  if (kind === "camera" && !(typeof camera === "string" && /^camera\.\w+$/.test(camera))) {
+    return { key: "error.background_camera", values: {} };
+  }
+  if (kind === "color" && !isSource(color) && paintOf(color) === undefined) {
+    return { key: "error.background_color", values: {} };
   }
   return undefined;
 }
@@ -132,6 +166,10 @@ export function configProblem(config: unknown, complete = true): ConfigProblem |
   }
   if (config.ring !== undefined) {
     const problem = ringProblem(config.ring);
+    if (problem) return problem;
+  }
+  if (config.background !== undefined) {
+    const problem = backgroundProblem(config.background);
     if (problem) return problem;
   }
   if (typeof config.entity === "string" && config.entity !== "" && !config.entity.includes(".")) {

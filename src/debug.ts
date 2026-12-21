@@ -65,10 +65,20 @@ export function debugText(
   } else if (config.ring) {
     lines.push("ring: no number in value or max, icon shown");
   }
-  if (look.filament) {
-    const { background, ink, remain } = look.filament;
+  if (look.paint) {
+    const { background, ink, halo } = look.paint;
+    lines.push(`colour: ${background}, ${ink} ink${halo ? ", outlined" : ""}`);
+  }
+  if (config.background !== undefined && config.background !== "none") {
+    const shown = look.cover ?? look.paint;
     lines.push(
-      `filament: ${background}, ${ink} ink, ${remain === undefined ? "left unknown" : `${String(remain)} % left`}${look.filament.inUse ? ", in use" : ""}`,
+      `background: ${JSON.stringify(config.background)}${shown ? "" : ", nothing to show"}`,
+    );
+  }
+  if (look.filament) {
+    const { remain } = look.filament;
+    lines.push(
+      `filament: ${remain === undefined ? "left unknown" : `${String(remain)} % left`}${look.filament.inUse ? ", in use" : ""}`,
     );
   }
   for (const gesture of GESTURES) {

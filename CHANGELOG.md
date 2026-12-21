@@ -4,6 +4,20 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
+## Unreleased
+
+- Added: `background` says what fills the card: `none`, a `picture` (an address, or one
+  from Home Assistant such as another entity's picture), a `camera`'s live picture or still
+  image on any card, or a `color`, fixed or from Home Assistant, such as a light's
+  `rgb_color`. Left out, the card works as before: cover art, a camera's picture, a spool's
+  colour.
+- Added: the card editor has a **Background** panel and a **Ring** panel, and **Blink
+  while all of these hold** among the conditions. A value from Home Assistant is an entity,
+  empty for the card's own, and an attribute, which you pick from a list.
+- Changed: **Picture over the whole card** is gone from the editor: set **What fills the
+  card** to **Nothing** instead. `background: none` takes the place of
+  `show_picture: false`, which keeps working.
+
 ## 0.7.0
 
 - Changed: a sensor or a binary sensor shows its state above the name, such as "15.6 °C"

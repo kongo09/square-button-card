@@ -10,9 +10,7 @@ const spool = (attributes: Record<string, unknown>, state = SPOOL.state) =>
 describe("a spool", () => {
   it("dark blue: the colour fills the card, in white ink, with the part left", () => {
     expect(filamentOf(card({}), SPOOL)).toEqual({
-      background: "#042F56",
-      ink: "light",
-      halo: false,
+      paint: { background: "#042F56", ink: "light", halo: false },
       remain: 68,
       kind: "PLA Matte",
       colorName: "Dark Blue",
@@ -36,25 +34,25 @@ describe("a spool", () => {
     ["#F4EE2AFF", "dark"],
     ["00AE42", "dark"],
   ])("%s: %s ink, whichever contrasts more, and no halo", (color, ink) => {
-    expect(filamentOf(card({}), spool({ color }))).toMatchObject({ ink, halo: false });
+    expect(filamentOf(card({}), spool({ color }))?.paint).toMatchObject({ ink, halo: false });
   });
 
   it("a colour without the hash and without alpha is read as well", () => {
-    expect(filamentOf(card({}), spool({ color: "8e9089" }))?.background).toBe("#8E9089");
+    expect(filamentOf(card({}), spool({ color: "8e9089" }))?.paint.background).toBe("#8E9089");
   });
 
   it("several colours: a gradient, and an ink that reads on each of them", () => {
     const sunny = spool({ cols: ["#FFFFFFFF", "F4EE2AFF", "not a colour"] });
-    expect(filamentOf(card({}), sunny)).toMatchObject({
+    expect(filamentOf(card({}), sunny)?.paint).toMatchObject({
       background: "linear-gradient(135deg, #FFFFFF, #F4EE2A)",
       ink: "dark",
       halo: false,
     });
     // From white to black no ink reads everywhere: it gets a halo.
     const panda = spool({ cols: ["#FFFFFFFF", "#1A1A1AFF"] });
-    expect(filamentOf(card({}), panda)).toMatchObject({ ink: "dark", halo: true });
+    expect(filamentOf(card({}), panda)?.paint).toMatchObject({ ink: "dark", halo: true });
     // A single colour in the list is the colour of the card.
-    expect(filamentOf(card({}), spool({ cols: ["#FF0000FF"] }))?.background).toBe("#042F56");
+    expect(filamentOf(card({}), spool({ cols: ["#FF0000FF"] }))?.paint.background).toBe("#042F56");
   });
 
   it.each([

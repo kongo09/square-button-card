@@ -1,5 +1,5 @@
 // The picture that covers the whole card: a media player's cover art, a
-// camera's live stream or its still image. Pure.
+// camera's live stream or its still image, a picture of one's own. Pure.
 
 import { domainOf } from "./domain";
 import type { HassEntity, SquareButtonCardConfig } from "./types";
@@ -10,8 +10,9 @@ import type { HassEntity, SquareButtonCardConfig } from "./types";
  *   comes. Home Assistant makes one for every camera.
  * - still: the camera's picture, fetched anew every STILL_REFRESH_MS; in grey
  *   while the camera neither streams nor records.
+ * - picture: a picture from `background: picture`.
  */
-export type CoverKind = "art" | "live" | "still";
+export type CoverKind = "art" | "live" | "still" | "picture";
 
 export interface Cover {
   kind: CoverKind;
@@ -23,7 +24,7 @@ export interface Cover {
   grey: boolean;
 }
 
-/** The domains that can cover the card, and so have the option `show_picture`. */
+/** The domains that cover the card by themselves, and so have the option `show_picture`. */
 export const PICTURE_DOMAINS: readonly string[] = ["media_player", "camera"];
 
 /** How often a camera's still image is fetched again, as Home Assistant's own cards do. */
@@ -50,7 +51,16 @@ function refreshed(src: string, nowMs: number): string {
   return `${src}${separator}time=${String(Math.floor(nowMs / STILL_REFRESH_MS))}`;
 }
 
-function cameraCover(stateObj: HassEntity, nowMs: number): Cover | undefined {
+/**
+ * Nothing covers the card by itself: `background: none`, or `show_picture:
+ * false`, which said the same before `background` came.
+ */
+export const pictureOff = (config: SquareButtonCardConfig): boolean =>
+  config.background === "none" ||
+  (config.background === undefined && config.show_picture === false);
+
+/** A camera's stream while it streams or records, else its still image in grey. */
+export function cameraCover(stateObj: HassEntity, nowMs: number): Cover | undefined {
   const picture = text(stateObj.attributes.entity_picture);
   if (picture === undefined) return undefined;
   if (LIVE_STATES.has(stateObj.state) && picture.startsWith(STILL_PATH)) {
@@ -75,7 +85,7 @@ export function coverOf(
   stateObj: HassEntity | undefined,
   nowMs: number,
 ): Cover | undefined {
-  if (!stateObj || config.show_picture === false) return undefined;
+  if (!stateObj || pictureOff(config)) return undefined;
   if (stateObj.state === "unavailable" || stateObj.state === "unknown") return undefined;
   switch (domainOf(stateObj.entity_id)) {
     case "media_player": {
