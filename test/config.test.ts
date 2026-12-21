@@ -8,6 +8,7 @@ describe("configProblem", () => {
     [{ entity: "light.sofa", name: "Sofa" }],
     [{}],
     [{ entity: "" }],
+    [{ blank: true }],
     [
       {
         entity: "fan.purifier",
@@ -35,6 +36,7 @@ describe("configProblem", () => {
     [{ name: 3 }, "error.text"],
     [{ entity: "sofa" }, "error.entity"],
     [{ debug: "yes" }, "error.boolean"],
+    [{ blank: "yes" }, "error.boolean"],
     [{ variant: "red" }, "error.variant"],
     [{ info: "average" }, "error.info"],
     [{ hold_action: "toggle" }, "error.action"],

@@ -735,3 +735,40 @@ describe("a picture over the card", () => {
     expect(update).not.toHaveBeenCalled();
   });
 });
+
+describe("a blank card", () => {
+  it("takes the room of a card and shows nothing: no card, no button, nothing to read", async () => {
+    const card = await mount({ blank: true });
+    const blank = q(card, ".blank");
+    expect(blank).not.toBeNull();
+    expect(blank?.getAttribute("aria-hidden")).toBe("true");
+    expect(blank?.classList.contains("preview")).toBe(false);
+    expect(q(card, "ha-card")).toBeNull();
+    expect(q(card, "[role=button]")).toBeNull();
+    expect(q(card, "[tabindex]")).toBeNull();
+  });
+
+  it("ignores everything else it names, without a warning for a missing entity", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const card = await mount({ blank: true, entity: "light.gone", name: "X", debug: true });
+    expect(q(card, ".blank")).not.toBeNull();
+    expect(q(card, ".warning")).toBeNull();
+    expect(q(card, ".debug")).toBeNull();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("needs nothing from Home Assistant", async () => {
+    const card = document.createElement(CARD_TAG);
+    card.setConfig({ type: TYPE, blank: true });
+    document.body.append(card);
+    await card.updateComplete;
+    expect(q(card, ".blank")).not.toBeNull();
+  });
+
+  it("is outlined while the dashboard is edited", async () => {
+    const card = await mount({ blank: true });
+    card.preview = true;
+    await card.updateComplete;
+    expect(q(card, ".blank")?.classList.contains("preview")).toBe(true);
+  });
+});

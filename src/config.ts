@@ -14,7 +14,7 @@ export const LIGHT_INFOS = ["brightness", "count", "none"] as const;
 export const GESTURES: readonly Gesture[] = ["tap", "hold", "double_tap"];
 export const CONDITION_LISTS = ["active", "disabled_when"] as const;
 
-const BOOLEANS = ["show_state", "timer_ring", "show_picture", "debug"] as const;
+const BOOLEANS = ["show_state", "timer_ring", "show_picture", "debug", "blank"] as const;
 const TEXTS = ["entity", "name", "icon", "label"] as const;
 
 const isObject = (value: unknown): value is Record<string, unknown> =>

@@ -326,9 +326,18 @@ export class SquareButtonCard extends LitElement {
     `;
   }
 
+  /**
+   * A blank card: the room of a card and nothing in it, not even for a screen
+   * reader. While the dashboard is edited, an outline shows where it is.
+   */
+  private _renderBlank() {
+    return html`<div class="blank ${this.preview ? "preview" : ""}" aria-hidden="true"></div>`;
+  }
+
   protected override render() {
     const hass = this.hass;
     const config = this._config;
+    if (config?.blank) return this._renderBlank();
     if (!hass || !config) return nothing;
     const look = computeLook(hass, config, Date.now());
     this._warnMissing(hass, config);

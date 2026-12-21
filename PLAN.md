@@ -402,3 +402,25 @@ dimmed) while it does not play. A player without a picture still shows its icon.
 still image stays in colour. Tried on the test Home Assistant, light and dark: the Walkman
 paused through `media_pause`, and `idle` with its media attributes kept as Music Assistant
 reports a stop; both grey, and in colour again after `media_play`.
+
+### Blank space: 2026-12-21
+
+Asked by the owner: a card without an entity that only takes the room of a square, for gaps
+in a grid. Decided while building:
+
+1. **An explicit option, `blank: true`**, not a card that becomes blank because nothing is
+   set: a card without entity, name and icon stays what it was (the fallback icon). While it
+   is blank, every other option is ignored and kept, and the form shows only its switch.
+2. **Nothing is drawn**: no `ha-card`, no button, `aria-hidden`. While Home Assistant shows
+   the card with `preview` (edit mode, the editor), a dashed outline in `--divider-color`
+   marks it.
+3. **A number of rows was not filled.** The host had no height, so the card's `height: 100%`
+   had nothing to refer to, and a card with rows grew to its content: a blank one collapsed
+   to nothing, a normal one at `rows: 1` reached into the next section. The host now takes
+   its cell's height when `fixed-rows` is set.
+
+Tried on the test Home Assistant, light and dark: blank cards between cards in a sections
+grid at 3 columns, and one at 6 columns and 1 row, in view and edit mode (on the UI-managed
+"UI test" dashboard, whose config was restored afterwards); every blank card the size of
+its neighbours, outlined only in edit mode. "Two rows" at 4 columns is 120 px high, as Home
+Assistant's button card next to it.

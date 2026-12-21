@@ -43,7 +43,15 @@ export const cardStyles = css`
     --ha-ripple-pressed-opacity: 0.2;
   }
 
-  /* A number of rows from the sections view: fill them, square or not. */
+  /*
+   * A number of rows from the sections view: fill them, square or not. The
+   * host takes the height of its cell first; without it, 100 % below has
+   * nothing to refer to and the card grows with its content.
+   */
+  :host([fixed-rows]) {
+    height: 100%;
+  }
+
   :host([fixed-rows]) ha-card {
     aspect-ratio: auto;
     height: 100%;
@@ -315,6 +323,22 @@ export const cardStyles = css`
     .icon.spin {
       animation: none;
     }
+  }
+
+  /* A blank card: a square of room, outlined only while the dashboard is edited. */
+  .blank {
+    box-sizing: border-box;
+    aspect-ratio: 1 / 1;
+    border-radius: var(--ha-card-border-radius, 12px);
+  }
+
+  :host([fixed-rows]) .blank {
+    aspect-ratio: auto;
+    height: 100%;
+  }
+
+  .blank.preview {
+    border: 2px dashed var(--divider-color);
   }
 
   /* An entity that is gone. */

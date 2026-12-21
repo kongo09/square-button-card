@@ -24,6 +24,7 @@ describe("toFormData", () => {
       entity: "light.sofa",
       timer_ring: true,
       show_picture: true,
+      blank: false,
       variant: "default",
       info: "brightness",
       hold: "none",
@@ -308,6 +309,7 @@ describe("configSchema", () => {
       "icons",
       "icon_spin",
       "debug",
+      "blank",
     ]);
     expect(schema.filter((item) => item.type === "expandable").map((item) => item.title)).toEqual([
       "Display",
@@ -408,6 +410,28 @@ describe("configSchema", () => {
     expect(field("icons").fields.icon?.required).toBe(true);
     expect(field("icon_spin").fields.duration?.label).toBe("One turn takes");
     expect(field("disabled_when").label_field).toBe("state_not");
+  });
+});
+
+describe("a blank card", () => {
+  it("has nothing to set but the switch that makes it blank", () => {
+    expect(configSchema("en", "light.sofa", { dimmable: true }, true)).toEqual([
+      { name: "blank", selector: { boolean: {} } },
+    ]);
+  });
+
+  it("is not written out when off; when on, the other options stay for switching back", () => {
+    expect(fromFormData({ entity: "light.a", blank: false })).toEqual({ entity: "light.a" });
+    expect(fromFormData({ entity: "light.a", name: "Sofa", blank: true })).toEqual({
+      entity: "light.a",
+      name: "Sofa",
+      blank: true,
+    });
+  });
+
+  it("names its switch in the user's language", () => {
+    expect(computeLabel("de", { name: "blank" })).toBe("Leerer Platz");
+    expect(computeHelper("en", { name: "blank" })).toMatch(/^Takes the room of a card/);
   });
 });
 

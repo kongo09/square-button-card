@@ -57,6 +57,8 @@
   "editor.icon_spin.helper": "Der erste zutreffende Eintrag bestimmt die Zeit für eine Umdrehung, zum Beispiel 2s oder 500ms.",
   "editor.debug": "Diagnose auf der Karte anzeigen",
   "editor.debug.helper": "Ein Text zum Kopieren in einen Fehlerbericht: was die Karte sieht und daraus schließt.",
+  "editor.blank": "Leerer Platz",
+  "editor.blank.helper": "Nimmt den Platz einer Karte ein und zeigt nichts, für eine Lücke im Raster. Beim Bearbeiten des Dashboards zeigt ein gestrichelter Rahmen, wo er ist. Die übrigen Einstellungen bleiben erhalten und gelten wieder, sobald dies ausgeschaltet wird.",
   "editor.field.entity": "Entität (leer: die der Karte)",
   "editor.field.attribute": "Attribut (leer: der Zustand)",
   "editor.field.state": "Ist einer von",

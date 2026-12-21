@@ -57,6 +57,8 @@
   "editor.icon_spin.helper": "The first entry that holds sets the time for one turn, like 2s or 500ms.",
   "editor.debug": "Show diagnostics on the card",
   "editor.debug.helper": "A text to copy into a bug report: what the card sees and concludes.",
+  "editor.blank": "Blank space",
+  "editor.blank.helper": "Takes the room of a card and shows nothing, for a gap in a grid. While editing the dashboard, a dashed outline shows where it is. The other settings are kept for when you switch this off.",
   "editor.field.entity": "Entity (empty: the card's)",
   "editor.field.attribute": "Attribute (empty: the state)",
   "editor.field.state": "Is one of",

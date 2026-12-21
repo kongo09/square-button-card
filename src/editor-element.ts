@@ -83,11 +83,12 @@ export class SquareButtonCardEditor extends LitElement {
   private _schema(language: string | undefined, entity: string | undefined): FormSchema[] {
     const context = this._context();
     const custom = holdChoice(this._config?.hold_action, context) === "custom";
-    const key = `${language ?? ""}|${domainOf(entity || undefined)}|${String(context.dimmable)}|${String(custom)}`;
+    const blank = this._config?.blank === true;
+    const key = `${language ?? ""}|${domainOf(entity || undefined)}|${String(context.dimmable)}|${String(custom)}|${String(blank)}`;
     if (this._form?.key !== key) {
       this._form = {
         key,
-        schema: configSchema(language, entity, { ...context, customHold: custom }),
+        schema: configSchema(language, entity, { ...context, customHold: custom }, blank),
       };
     }
     return this._form.schema;

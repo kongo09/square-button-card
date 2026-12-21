@@ -231,6 +231,27 @@ views:
             entity: input_boolean.guest_mode
             name: Icon style
             variant: icon
+      - type: grid
+        cards:
+          - type: heading
+            heading: Blank space (gaps)
+          - type: custom:square-button-card
+            entity: light.ceiling_lights
+            name: Ceiling
+            icon: kongo09:ceiling-light
+          - type: custom:square-button-card
+            blank: true
+          - type: custom:square-button-card
+            blank: true
+          - type: custom:square-button-card
+            entity: light.bed_light
+            name: Bed
+            icon: kongo09:hanging-light
+          - type: custom:square-button-card
+            blank: true
+          - type: custom:square-button-card
+            entity: input_boolean.guest_mode
+            name: Guests
   - title: Four columns
     path: columns
     type: sections

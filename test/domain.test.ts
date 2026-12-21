@@ -74,6 +74,14 @@ describe("domain", () => {
 });
 
 describe("watchedEntities", () => {
+  it("a blank card reads nothing, whatever else it names", () => {
+    expect(
+      watchedEntities(
+        card({ blank: true, entity: "light.a", active: [{ entity: "switch.b", state: "on" }] }),
+      ),
+    ).toEqual([]);
+  });
+
   it("lists the card's entity and every entity in a condition, once", () => {
     expect(
       watchedEntities(

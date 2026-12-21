@@ -38,6 +38,7 @@ const OWN_LABELS = new Set([
   "info",
   "hold",
   "debug",
+  "blank",
   ...LIST_OPTIONS,
 ]);
 
@@ -50,6 +51,7 @@ const FORM_DEFAULTS: Record<string, unknown> = {
   timer_ring: true,
   show_picture: true,
   info: "brightness",
+  blank: false,
 };
 
 /** Options the form offers for some domains only. */
@@ -267,13 +269,18 @@ function listField(
 /**
  * The form for a card whose entity has this domain. The brightness slider is
  * a hold choice for a light that can be dimmed; Home Assistant's action field
- * for the hold shows when "custom" is chosen.
+ * for the hold shows when "custom" is chosen. A blank card has nothing to set
+ * but that it is blank; its other options stay in the config for when it is
+ * switched back.
  */
 export function configSchema(
   language: string | undefined,
   entity: string | undefined,
   context: FormContext = { dimmable: false },
+  blank = false,
 ): FormSchema[] {
+  const blankSwitch: FormSchema = { name: "blank", selector: { boolean: {} } };
+  if (blank) return [blankSwitch];
   const t = (key: StringKey) => localize(key, language);
   const domain = domainOf(entity || undefined);
   const variants = VARIANTS.map((value) => ({
@@ -355,6 +362,7 @@ export function configSchema(
       ],
     },
     { name: "debug", selector: { boolean: {} } },
+    blankSwitch,
   ];
 }
 
@@ -386,4 +394,5 @@ const HELPERS = new Set([
   "editor.icons.helper",
   "editor.icon_spin.helper",
   "editor.debug.helper",
+  "editor.blank.helper",
 ]);

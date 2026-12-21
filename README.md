@@ -313,6 +313,22 @@ icon_spin:
 |---|---|---|
 | `debug` | Show diagnostics on the card | Shows a block of text below the card: versions, the entity and its state, what the card concluded, each condition and whether it holds, and the three actions. Copy it into a bug report. It contains no passwords or tokens, but it does contain your entity names. |
 
+### Blank space
+
+| Option | In the form | What it does |
+|---|---|---|
+| `blank` | Blank space | The card takes the room of a card and shows nothing, to leave a gap in a grid. It is not a button, and screen readers skip it. While you edit the dashboard, a dashed outline shows where it is. |
+
+A blank card is square, like the others, or as wide and high as you set it under
+**Layout**. While it is blank, the form shows nothing else, and every other option is
+ignored. Your other settings are kept: switch **Blank space** off and the card is back as it
+was.
+
+```yaml
+type: custom:square-button-card
+blank: true
+```
+
 ### Colours
 
 The card takes its colours from your theme. Two more variables can be set in a theme:

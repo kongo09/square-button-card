@@ -6,6 +6,11 @@ Assistant shows it when it offers an update.
 
 ## Unreleased
 
+- Added: **Blank space** (`blank: true`): a card that takes the room of a card and shows
+  nothing, to leave a gap in a grid. While you edit the dashboard, a dashed outline shows
+  where it is.
+- Fixed: a card given a number of rows under **Layout** fills exactly that height. It used to
+  grow with its content and could reach into the cards below.
 - Changed: a media player that is paused or stopped keeps its cover art on the card, greyed
   out. It used to show its icon, which made the card hard to recognise.
 

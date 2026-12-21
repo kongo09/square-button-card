@@ -100,6 +100,8 @@ export interface SquareButtonCardConfig {
   double_tap_action?: ActionConfig;
   /** Shows a block of text on the card to copy into a bug report. */
   debug?: boolean;
+  /** Takes the room of a card and shows nothing: a gap in a grid. */
+  blank?: boolean;
   /** Set by the sections view's layout tab. */
   grid_options?: GridOptions;
 }

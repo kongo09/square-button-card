@@ -5,6 +5,8 @@ import { groupMembers } from "./domain";
 import type { HomeAssistant, SquareButtonCardConfig } from "./types";
 
 export function watchedEntities(config: SquareButtonCardConfig): string[] {
+  // A blank card shows nothing, whatever the states.
+  if (config.blank) return [];
   const entity = config.entity || undefined;
   const ids = [
     ...(entity === undefined ? [] : [entity]),

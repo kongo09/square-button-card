@@ -71,6 +71,7 @@ describe("editor element", () => {
       name: "Sofa",
       timer_ring: true,
       show_picture: true,
+      blank: false,
       variant: "default",
       info: "brightness",
       hold: "none",
@@ -111,6 +112,23 @@ describe("editor element", () => {
     expect(formOf(editor).computeLabel({ name: "entity" })).toBe(
       "ui.panel.lovelace.editor.card.generic.entity",
     );
+  });
+
+  it("shows only the blank switch for a blank card, and the whole form again without it", async () => {
+    const editor = await mount(makeHass(), { name: "Sofa" });
+    const names = () => flat(formOf(editor).schema).map((item) => item.name);
+    expect(names()).toContain("blank");
+    expect(names().length).toBeGreaterThan(1);
+
+    editor.setConfig({ type: TYPE, entity: "light.sofa", name: "Sofa", blank: true });
+    await editor.updateComplete;
+    expect(names()).toEqual(["blank"]);
+    // The rest stays in the data, for switching back.
+    expect(formOf(editor).data).toMatchObject({ entity: "light.sofa", name: "Sofa", blank: true });
+
+    editor.setConfig({ type: TYPE, entity: "light.sofa", name: "Sofa" });
+    await editor.updateComplete;
+    expect(names()).toContain("entity");
   });
 
   it("passes a change on as the new config, and keeps the form's event inside", async () => {
