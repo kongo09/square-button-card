@@ -193,6 +193,63 @@ export function demoEntities(now = Date.now()): DemoEntity[] {
       const dual = spool(4, "#FF6F00FF", "Sunset", "Bambu PLA Silk Multi-Color", 81);
       return { ...dual, attributes: { ...dual.attributes, cols: ["#FF6F00FF", "#7B1FA2FF"] } };
     })(),
+    {
+      entity_id: "sensor.outside_temperature",
+      state: "15.6",
+      attributes: {
+        friendly_name: "Outside",
+        unit_of_measurement: "°C",
+        device_class: "temperature",
+        state_class: "measurement",
+      },
+    },
+    {
+      entity_id: "sensor.phone_battery",
+      state: "42",
+      attributes: {
+        friendly_name: "Phone battery",
+        unit_of_measurement: "%",
+        device_class: "battery",
+        state_class: "measurement",
+      },
+    },
+    {
+      entity_id: "binary_sensor.phone_charging",
+      state: "on",
+      attributes: { friendly_name: "Phone charging", device_class: "battery_charging" },
+    },
+    // A spool as Spoolman's integration describes it: other attributes than Bambu Lab's.
+    {
+      entity_id: "sensor.spoolman_spool_3",
+      state: "750",
+      attributes: {
+        friendly_name: "Spoolman spool 3",
+        icon: "mdi:printer-3d-nozzle",
+        unit_of_measurement: "g",
+        filament_name: "Galaxy Black",
+        material: "PETG",
+        filament_color_hex: "2B2D42",
+        remaining_weight: 750,
+        initial_weight: 1000,
+      },
+    },
+    {
+      entity_id: "light.lounge",
+      state: "on",
+      attributes: {
+        friendly_name: "Lounge",
+        brightness: 200,
+        supported_color_modes: ["hs"],
+        color_mode: "hs",
+        hs_color: [14, 74],
+        rgb_color: [255, 112, 67],
+      },
+    },
+    {
+      entity_id: "switch.driveway_camera",
+      state: "on",
+      attributes: { friendly_name: "Driveway camera" },
+    },
   ];
 }
 
@@ -303,6 +360,62 @@ export const DEMO_CASES: DemoCase[] = [
   {
     caption: "Filament of two colours, outlined text",
     config: card({ entity: "sensor.printer_ams_slot_4" }),
+  },
+  {
+    caption: "Sensor: its state above the name",
+    config: card({ entity: "sensor.outside_temperature" }),
+  },
+  {
+    caption: "Battery: a ring, blinking while it charges",
+    config: card({
+      entity: "sensor.phone_battery",
+      name: "Phone",
+      ring: { value: { entity: "sensor.phone_battery" } },
+      blink: [{ entity: "binary_sensor.phone_charging", state: "on" }],
+    }),
+  },
+  {
+    caption: "Spool (Spoolman): colour and ring from attributes",
+    config: card({
+      entity: "sensor.spoolman_spool_3",
+      name: { attribute: "filament_name" },
+      label: { attribute: "material" },
+      background: { color: { attribute: "filament_color_hex" } },
+      ring: {
+        value: { attribute: "remaining_weight" },
+        max: { attribute: "initial_weight" },
+        text: "percent",
+      },
+    }),
+  },
+  {
+    caption: "Background: a light in its own colour",
+    config: card({ entity: "light.lounge", background: { color: { attribute: "rgb_color" } } }),
+  },
+  {
+    caption: "Background: a camera on its switch",
+    config: card({
+      entity: "switch.driveway_camera",
+      name: "Driveway",
+      background: { camera: "camera.driveway" },
+    }),
+  },
+  {
+    caption: "Background: a picture, grey while off",
+    config: card({
+      entity: "input_boolean.guests",
+      background: { picture: { entity: "media_player.kitchen" } },
+    }),
+  },
+  {
+    caption: "Background: a colour of your own",
+    config: card({
+      name: "Party",
+      icon: "mdi:party-popper",
+      variant: "neutral",
+      background: { color: "#7E57C2" },
+      tap_action: { action: "none" },
+    }),
   },
   { caption: "Entity not found", config: card({ entity: "light.gone" }) },
 ];

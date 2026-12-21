@@ -8,7 +8,7 @@ what is on. A media player that plays shows its cover art, a camera its picture,
 spool of filament from the [Bambu Lab custom integration](https://github.com/greghesp/ha-bambulab)
 its colour and what is left.
 
-![Thirty cards in a light theme: lights on and off, a switch, toggles, alarm flags, timers running, paused and idle, two persons, a scene, a script, a push button, an app launcher, a navigation button, a fan, a greyed-out button, a vacuum, a light with only its icon coloured, a blank card that leaves a gap, a media player covered by its cover art, a camera covered by its picture, and four spools of filament in dark blue, grey, white and a two-colour gradient, each with a ring of what is left](https://raw.githubusercontent.com/kongo09/square-button-card/main/docs/images/states-light.png)
+![Thirty-seven cards in a light theme: lights on and off, a switch, toggles, alarm flags, timers running, paused and idle, two persons, a scene, a script, a push button, an app launcher, a navigation button, a fan, a greyed-out button, a vacuum, a light with only its icon coloured, a blank card that leaves a gap, a media player covered by its cover art, a camera covered by its picture, and four spools of filament in dark blue, grey, white and a two-colour gradient, each with a ring of what is left, a temperature sensor with its state above the name, a phone battery with a ring, a Spoolman spool in its colour, a light filled with its own colour, a camera picture on its switch, a picture greyed out while its toggle is off, and a card in a colour of its own](https://raw.githubusercontent.com/kongo09/square-button-card/main/docs/images/states-light.png)
 
 **[Try the live demo](https://kongo09.github.io/square-button-card/)** in your browser.
 Nothing real is switched.
@@ -215,7 +215,7 @@ In a sections view the card takes a quarter of the width and stays square. To ma
 smaller, set it to 4 columns under **Layout**; it stays square. If you give it a number of
 rows there, it fills that height instead.
 
-![The card's settings in Home Assistant, with the Display, Interactions and conditions sections open, and a preview of the card](https://raw.githubusercontent.com/kongo09/square-button-card/main/docs/images/editor.png)
+![The card's settings in Home Assistant, with the Display and Background sections open, the background taken from the light's colour, and a preview of the card in that colour](https://raw.githubusercontent.com/kongo09/square-button-card/main/docs/images/editor.png)
 
 Every option below can be set in this form, apart from those marked **YAML only**. For the
 rest you never have to write YAML, but you can: the names in the tables are the YAML names.
