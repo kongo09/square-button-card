@@ -66,6 +66,20 @@ export interface Look {
   label: string;
 }
 
+/**
+ * Conditions under `active` decide whether the card is on, and so whether its
+ * picture is in colour or in grey. Without them, the entity's own state does,
+ * as `coverOf` says.
+ */
+function withActive(
+  cover: Cover | undefined,
+  config: SquareButtonCardConfig,
+  active: boolean,
+): Cover | undefined {
+  if (!cover || !config.active || config.active.length === 0) return cover;
+  return { ...cover, grey: !active };
+}
+
 /** A text of only spaces is no text: it shows nothing. */
 const trimmedOrEmpty = (text: string): string => (text.trim() === "" ? "" : text);
 
@@ -189,7 +203,7 @@ export function computeLook(
   if (config.label !== undefined) label = config.label;
   name = trimmedOrEmpty(name);
   label = trimmedOrEmpty(label);
-  const cover = coverOf(config, stateObj, nowMs);
+  const cover = withActive(coverOf(config, stateObj, nowMs), config, active);
 
   const timer =
     kind === "timer" && config.timer_ring !== false ? timerView(stateObj, nowMs) : undefined;

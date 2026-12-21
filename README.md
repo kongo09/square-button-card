@@ -78,6 +78,9 @@ shows its still image, greyed out like a paused player's cover art, and fetches 
 every 10 seconds. The card loads the picture only while it is on the screen: on another
 view, the stream stops.
 
+With conditions under `active`, those decide instead: the picture is in colour while they
+all hold and grey otherwise, whether the player plays or the camera streams.
+
 To show the picture alone, without the shade, give the card a space as its name. A name
 or label of only spaces counts as none.
 
@@ -232,7 +235,7 @@ card's own. All conditions of a list must hold.
 
 | Option | In the form | What it does | If you leave it empty |
 |---|---|---|---|
-| `active` | On when all of these hold | When the card counts as on. | On, at home, cleaning, playing, or a running timer |
+| `active` | On when all of these hold | When the card counts as on, and whether its picture is in colour. | On, at home, cleaning, playing, or a running timer |
 | `disabled_when` | Greyed out when all of these hold | While all hold, the card is greyed out and a tap does nothing. Only "open the details" still works. | Never greyed out |
 
 An app launcher that is on while the TV and the amplifier are both on the right source:

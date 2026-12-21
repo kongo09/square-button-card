@@ -271,6 +271,42 @@ describe("media players and cameras", () => {
     });
   });
 
+  it("conditions under active decide the grey, not whether the player plays", () => {
+    const onlyWithSofa = {
+      entity: "media_player.walkman",
+      active: [{ entity: "light.sofa", state: "on" }],
+    };
+    const playing = (sofa: typeof SOFA_ON) => makeHass([WALKMAN, sofa]);
+    expect(look(onlyWithSofa, playing(SOFA_OFF))).toMatchObject({
+      active: false,
+      cover: { kind: "art", grey: true },
+    });
+    expect(look(onlyWithSofa, playing(SOFA_ON))).toMatchObject({
+      active: true,
+      cover: { kind: "art", grey: false },
+    });
+    const paused = makeHass([
+      entity("media_player.walkman", "paused", WALKMAN.attributes),
+      SOFA_ON,
+    ]);
+    expect(look(onlyWithSofa, paused).cover?.grey).toBe(false);
+    // An empty list is no condition: the player's own state decides.
+    expect(look({ entity: "media_player.walkman", active: [] }, paused).cover?.grey).toBe(true);
+  });
+
+  it("and the grey of a camera's picture", () => {
+    const cam = { entity: "camera.porch", active: [{ entity: "light.sofa", state: "on" }] };
+    expect(look(cam, makeHass([PORCH_CAM, SOFA_OFF])).cover).toMatchObject({
+      kind: "live",
+      grey: true,
+    });
+    const idle = entity("camera.porch", "idle", PORCH_CAM.attributes);
+    expect(look(cam, makeHass([idle, SOFA_ON])).cover).toMatchObject({
+      kind: "still",
+      grey: false,
+    });
+  });
+
   it("a camera is covered by its stream; show_picture: false keeps the icon", () => {
     expect(look({ entity: "camera.porch" }).cover?.kind).toBe("live");
     expect(look({ entity: "camera.porch", show_picture: false }).cover).toBeUndefined();

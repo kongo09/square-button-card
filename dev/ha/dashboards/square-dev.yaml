@@ -203,6 +203,12 @@ views:
           - type: custom:square-button-card
             entity: media_player.walkman
           - type: custom:square-button-card
+            entity: media_player.walkman
+            name: On with guests
+            active:
+              - entity: input_boolean.guest_mode
+                state: "on"
+          - type: custom:square-button-card
             entity: media_player.lounge_room
           - type: custom:square-button-card
             entity: media_player.kitchen
