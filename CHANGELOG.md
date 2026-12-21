@@ -4,7 +4,7 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
-## Unreleased
+## 0.7.0
 
 - Changed: a sensor or a binary sensor shows its state above the name, such as "15.6 °C"
   or "Open". Not when the card shows the state already, with **Show the state instead of
