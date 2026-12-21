@@ -11,6 +11,7 @@ export interface ConfigProblem {
 }
 
 export const VARIANTS = ["default", "alarm", "neutral", "icon"] as const;
+export const ICON_POSITIONS = ["left", "right"] as const;
 export const INFOS = ["brightness", "count", "state", "none"] as const;
 export const GESTURES: readonly Gesture[] = ["tap", "hold", "double_tap"];
 export const CONDITION_LISTS = ["active", "disabled_when", "blink"] as const;
@@ -182,6 +183,12 @@ export function configProblem(config: unknown, complete = true): ConfigProblem |
   }
   if (config.variant !== undefined && !(VARIANTS as readonly unknown[]).includes(config.variant)) {
     return { key: "error.variant", values: { values: VARIANTS.join(", ") } };
+  }
+  if (
+    config.icon_position !== undefined &&
+    !(ICON_POSITIONS as readonly unknown[]).includes(config.icon_position)
+  ) {
+    return { key: "error.icon_position", values: { values: ICON_POSITIONS.join(", ") } };
   }
   if (config.info !== undefined && !(INFOS as readonly unknown[]).includes(config.info)) {
     return { key: "error.info", values: { values: INFOS.join(", ") } };

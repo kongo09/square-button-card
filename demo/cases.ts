@@ -417,5 +417,13 @@ export const DEMO_CASES: DemoCase[] = [
       tap_action: { action: "none" },
     }),
   },
+  {
+    caption: "Icon at the top right",
+    config: card({ entity: "light.desk", icon: "mdi:desk-lamp", icon_position: "right" }),
+  },
+  {
+    caption: "A ring at the top right",
+    config: card({ entity: "timer.tea", icon_position: "right" }),
+  },
   { caption: "Entity not found", config: card({ entity: "light.gone" }) },
 ];

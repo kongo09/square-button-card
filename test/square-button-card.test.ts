@@ -200,6 +200,13 @@ describe("what it shows", () => {
     expect(text(card, ".name")).toBe("Home");
   });
 
+  it("puts the icon at the top right on request, and at the left otherwise", async () => {
+    const right = await mount({ entity: "light.sofa", icon_position: "right" });
+    expect(haCard(right).classList.contains("icon-right")).toBe(true);
+    const left = await mount({ entity: "light.sofa" });
+    expect(haCard(left).classList.contains("icon-right")).toBe(false);
+  });
+
   it("is no button when it does nothing, like a person", async () => {
     const card = await mount({ entity: "person.robin" }, makeHass([ROBIN]));
     expect(text(card, ".name")).toBe("Not home");

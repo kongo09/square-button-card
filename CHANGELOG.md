@@ -4,6 +4,14 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
+## Unreleased
+
+- Added: `icon_position: right` puts the icon at the top right instead of the top left,
+  and with it the ring that can take its place, such as a timer's or a spool's. Label and
+  name stay on the left. In the editor: **Icon position** under Display.
+- Fixed: an option chosen in the editor, such as the style, goes to the end of the card's
+  YAML instead of the top, before `type`.
+
 ## 0.8.0
 
 - Added: `background` says what fills the card: `none`, a `picture` (an address, or one

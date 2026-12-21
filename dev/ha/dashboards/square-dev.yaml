@@ -433,6 +433,51 @@ views:
             entity: media_player.walkman
             name: No art
             background: none
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: "Icon at the top right (icon_position: right)"
+          - type: custom:square-button-card
+            entity: light.ceiling_lights
+            name: Ceiling
+            icon: kongo09:ceiling-light
+            icon_position: right
+          - type: custom:square-button-card
+            entity: light.bed_light
+            name: Bed
+            icon: kongo09:hanging-light
+            icon_position: right
+          - type: custom:square-button-card
+            entity: timer.quiet_break
+            name: Pause
+            icon_position: right
+          - type: custom:square-button-card
+            entity: person.alex
+            icon_position: right
+          - type: custom:square-button-card
+            entity: sensor.spoolman_spool_3
+            name:
+              attribute: filament_name
+            label:
+              attribute: material
+            icon_position: right
+            background:
+              color:
+                attribute: filament_color_hex
+            ring:
+              value:
+                attribute: remaining_weight
+              max:
+                attribute: initial_weight
+              text: percent
+          - type: custom:square-button-card
+            entity: input_boolean.presence_simulation
+            name: Camera
+            icon: mdi:cctv
+            icon_position: right
+            background:
+              camera: camera.demo_camera_png
   - title: Four columns
     path: columns
     type: sections
@@ -474,6 +519,19 @@ views:
             grid_options:
               columns: 4
               rows: 2
+          - type: custom:square-button-card
+            entity: light.ceiling_lights
+            name: Right
+            icon: kongo09:ceiling-light
+            icon_position: right
+            grid_options:
+              columns: 4
+          - type: custom:square-button-card
+            entity: timer.quiet_break
+            name: Right
+            icon_position: right
+            grid_options:
+              columns: 4
       - type: grid
         cards:
           - type: heading

@@ -379,6 +379,7 @@ export class SquareButtonCard extends LitElement {
     const { filament, paint } = look;
     const classes = [
       look.appearance,
+      config.icon_position === "right" ? "icon-right" : "",
       cover ? "covered" : "",
       paint ? "painted" : "",
       paint?.halo ? "halo" : "",

@@ -7,7 +7,7 @@
 // single value stays a single value, so hand-written YAML is kept as it was.
 
 import { defaultAction, POPUP_ACTION } from "./actions";
-import { configProblem, VARIANTS } from "./config";
+import { configProblem, ICON_POSITIONS, VARIANTS } from "./config";
 import {
   backgroundData,
   backgroundFromData,
@@ -45,6 +45,7 @@ const OWN_LABELS = new Set([
   "label_choice",
   "label",
   "variant",
+  "icon_position",
   "show_state",
   "timer_ring",
   "hold",
@@ -60,6 +61,7 @@ const OWN_LABELS = new Set([
  */
 const FORM_DEFAULTS: Record<string, unknown> = {
   variant: "default",
+  icon_position: "left",
   timer_ring: true,
   blank: false,
 };
@@ -277,13 +279,16 @@ export function toFormData(
   // The form would show an option never set as off or empty.
   const domain = domainOf(config.entity || undefined);
   const data: Record<string, unknown> = {
-    ...FORM_DEFAULTS,
     ...config,
     label_choice: labelChoice(config, domain, context),
     hold: holdChoice(config.hold_action, context),
     ...backgroundData(config, autoBackground(domain, context), context.backgroundChoice),
     ...ringData(config, context.filament === true, context.customRing),
   };
+  // After the config's own options: one chosen in the form goes to the end of the YAML.
+  for (const [option, value] of Object.entries(FORM_DEFAULTS)) {
+    if (data[option] === undefined) data[option] = value;
+  }
   for (const option of LIST_OPTIONS) {
     if (data[option] === undefined) continue;
     data[option] = mapList(data[option], (_key, value) =>
@@ -417,6 +422,10 @@ export function configSchema(
     value,
     label: t(`editor.variant.${value}`),
   }));
+  const positions = ICON_POSITIONS.map((value) => ({
+    value,
+    label: t(`editor.icon_position.${value}`),
+  }));
   const auto = autoLabel(domain, context) ?? "none";
   const labels = labelChoicesFor(domain, context).map((value) => ({
     value,
@@ -433,6 +442,7 @@ export function configSchema(
       ? [{ name: "label", selector: { text: {} } }]
       : []),
     { name: "variant", selector: { select: { mode: "dropdown", options: variants } } },
+    { name: "icon_position", selector: { select: { mode: "dropdown", options: positions } } },
     { name: "show_state", selector: { boolean: {} } },
   ];
   if (domain === "timer") display.push({ name: "timer_ring", selector: { boolean: {} } });

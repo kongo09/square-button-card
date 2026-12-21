@@ -22,6 +22,7 @@ describe("configProblem", () => {
       {
         entity: "fan.purifier",
         variant: "neutral",
+        icon_position: "right",
         show_state: true,
         timer_ring: false,
         info: "count",
@@ -68,6 +69,7 @@ describe("configProblem", () => {
     [{ debug: "yes" }, "error.boolean"],
     [{ blank: "yes" }, "error.boolean"],
     [{ variant: "red" }, "error.variant"],
+    [{ icon_position: "top" }, "error.icon_position"],
     [{ info: "average" }, "error.info"],
     [{ background: "auto" }, "error.background"],
     [{ background: {} }, "error.background"],

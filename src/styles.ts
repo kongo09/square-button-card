@@ -145,13 +145,20 @@ export const cardStyles = css`
     aspect-ratio: 1;
     /*
      * A small card has less room above the text: the icon gives way, and stays
-     * square and at the left.
+     * square and in its corner.
      */
     max-height: calc(100% - var(--sbc-top));
     display: flex;
     align-items: center;
     justify-content: center;
     position: relative;
+  }
+
+  /* icon_position: right. The same distance from the right edge as from the top. */
+  ha-card.icon-right .icon-cell {
+    justify-self: end;
+    margin-left: 0;
+    margin-right: calc(var(--sbc-inset) - var(--sbc-keyline) / 2);
   }
 
   .icon {

@@ -110,6 +110,9 @@ export interface SpinRule extends Condition {
 
 export type Variant = "default" | "alarm" | "neutral" | "icon";
 
+/** Which top corner holds the icon, or the ring in its place. */
+export type IconPosition = "left" | "right";
+
 /**
  * The line above the name. For a light: the brightness Home Assistant reports
  * (for a group, the average of its dimmable lights that are on), or how many
@@ -125,6 +128,8 @@ export interface SquareButtonCardConfig {
   /** Text for the label line; "" leaves it empty. */
   label?: TextSource;
   variant?: Variant;
+  /** The icon, or the ring in its place, at the top left or the top right. Default left. */
+  icon_position?: IconPosition;
   /** When the card counts as on. Without it, by the entity's state. */
   active?: Condition[];
   /** When the card is greyed out and does nothing on a tap. */

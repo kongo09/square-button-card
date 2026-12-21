@@ -29,6 +29,7 @@ describe("toFormData", () => {
       timer_ring: true,
       blank: false,
       variant: "default",
+      icon_position: "left",
       label_choice: "auto",
       hold: "none",
       background_choice: "none",
@@ -108,6 +109,7 @@ describe("fromFormData", () => {
         label: "",
         icon: undefined,
         variant: "default",
+        icon_position: "left",
         timer_ring: true,
         label_choice: "auto",
         hold: "none",
@@ -116,6 +118,12 @@ describe("fromFormData", () => {
         disabled_when: "x",
       }),
     ).toEqual({ type: "custom:square-button-card", entity: "light.sofa" });
+  });
+
+  it("puts an option chosen in the form after the ones the config has", () => {
+    const data = toFormData(card({ entity: "light.a", name: "A" }));
+    const config = fromFormData({ ...data, variant: "alarm", icon_position: "right" });
+    expect(Object.keys(config)).toEqual(["type", "entity", "name", "variant", "icon_position"]);
   });
 
   it("keeps the default style that the config had on purpose", () => {
@@ -439,6 +447,7 @@ describe("configSchema", () => {
       "icon",
       "label_choice",
       "variant",
+      "icon_position",
       "show_state",
       "background_choice",
       "ring_choice",
@@ -568,6 +577,18 @@ describe("configSchema", () => {
       { value: "neutral", label: "Nie invertiert" },
       { value: "icon", label: "Aktives Symbol, wenn an" },
     ]);
+  });
+
+  it("offers the icon's corner, in the user's language", () => {
+    const field = flat(configSchema("de", "light.a")).find((item) => item.name === "icon_position");
+    const select = field?.selector?.select as { options: { value: string; label: string }[] };
+    expect(select.options).toEqual([
+      { value: "left", label: "Oben links" },
+      { value: "right", label: "Oben rechts" },
+    ]);
+    expect(computeLabel("en", { name: "icon_position" })).toBe("Icon position");
+    expect(toFormData(card({ icon_position: "right" }))).toMatchObject({ icon_position: "right" });
+    expect(fromFormData({ icon_position: "right" })).toEqual({ icon_position: "right" });
   });
 
   it("gives each list entry a small form of its own", () => {
