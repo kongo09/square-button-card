@@ -6,11 +6,12 @@
 // the form, `state` and `state_not` are always lists of texts; in the config a
 // single value stays a single value, so hand-written YAML is kept as it was.
 
-import { POPUP_ACTION } from "./actions";
-import { configProblem, LIGHT_INFOS } from "./config";
-import { domainOf } from "./domain";
+import { defaultAction, POPUP_ACTION } from "./actions";
+import { configProblem, LIGHT_INFOS, VARIANTS } from "./config";
+import { PICTURE_DOMAINS } from "./cover";
+import { domainOf, hasBrightness } from "./domain";
 import { localize, pageLanguage, type StringKey } from "./localize";
-import type { ActionConfig, SquareButtonCardConfig, Value } from "./types";
+import type { ActionConfig, HassEntity, SquareButtonCardConfig, Value } from "./types";
 
 export interface FormSchema {
   name: string;
@@ -33,6 +34,7 @@ const OWN_LABELS = new Set([
   "variant",
   "show_state",
   "timer_ring",
+  "show_picture",
   "info",
   "hold",
   "debug",
@@ -46,13 +48,15 @@ const OWN_LABELS = new Set([
 const FORM_DEFAULTS: Record<string, unknown> = {
   variant: "default",
   timer_ring: true,
+  show_picture: true,
   info: "brightness",
 };
 
-/** Options the form offers for one domain only. */
-const ONLY_FOR: Record<string, string> = {
-  timer_ring: "timer",
-  info: "light",
+/** Options the form offers for some domains only. */
+const ONLY_FOR: Record<string, readonly string[]> = {
+  timer_ring: ["timer"],
+  info: ["light"],
+  show_picture: PICTURE_DOMAINS,
 };
 
 /**
@@ -72,14 +76,23 @@ const HOLD_ACTIONS: Record<Exclude<HoldChoice, "custom">, string> = {
 export interface FormContext {
   /** The card's entity is a light that can be dimmed. */
   dimmable: boolean;
+  /**
+   * What a hold does without a hold action. Without it: the slider for a light
+   * that can be dimmed, else nothing.
+   */
+  defaultHold?: HoldChoice;
   /** "Custom action" was chosen, perhaps before an action was set. */
   customHold?: boolean;
 }
 
+/** The choice that stands for the entity's own hold action. */
+const defaultHoldOf = (context: FormContext): HoldChoice =>
+  context.defaultHold ?? (context.dimmable ? "dimmer" : "none");
+
 /** The hold choice the form shows for a hold action. */
 export function holdChoice(action: ActionConfig | undefined, context: FormContext): HoldChoice {
   if (context.customHold) return "custom";
-  if (action === undefined) return context.dimmable ? "dimmer" : "none";
+  if (action === undefined) return defaultHoldOf(context);
   switch (action.action) {
     case POPUP_ACTION:
       return "dimmer";
@@ -103,9 +116,19 @@ function holdActionOf(
   context: FormContext,
 ): unknown {
   if (choice === "custom") return fieldAction;
-  const fallback = context.dimmable ? "dimmer" : "none";
-  if (choice === fallback && previous === undefined) return undefined;
+  if (choice === defaultHoldOf(context) && previous === undefined) return undefined;
   return { action: HOLD_ACTIONS[choice] };
+}
+
+/** The form's context for the card's entity, as Home Assistant has it now. */
+export function formContext(
+  entity: string | undefined,
+  stateObj: HassEntity | undefined,
+  customHold = false,
+): FormContext {
+  const dimmable = hasBrightness(stateObj);
+  const defaultHold = holdChoice(defaultAction("hold", entity, stateObj), { dimmable });
+  return { dimmable, defaultHold, customHold };
 }
 
 const toList = (value: Value | Value[] | undefined): string[] | undefined =>
@@ -183,7 +206,7 @@ export function fromFormData(
       config[key] = "";
       continue;
     }
-    if (key in ONLY_FOR && ONLY_FOR[key] !== domain) {
+    if (key in ONLY_FOR && !ONLY_FOR[key]?.includes(domain)) {
       if (before[key] !== undefined) config[key] = before[key];
       continue;
     }
@@ -253,7 +276,7 @@ export function configSchema(
 ): FormSchema[] {
   const t = (key: StringKey) => localize(key, language);
   const domain = domainOf(entity || undefined);
-  const variants = (["default", "alarm", "neutral"] as const).map((value) => ({
+  const variants = VARIANTS.map((value) => ({
     value,
     label: t(`editor.variant.${value}`),
   }));
@@ -267,6 +290,9 @@ export function configSchema(
     { name: "show_state", selector: { boolean: {} } },
   ];
   if (domain === "timer") display.push({ name: "timer_ring", selector: { boolean: {} } });
+  if (PICTURE_DOMAINS.includes(domain)) {
+    display.push({ name: "show_picture", selector: { boolean: {} } });
+  }
   const holds = HOLD_CHOICES.filter((value) => value !== "dimmer" || context.dimmable).map(
     (value) => ({ value, label: t(`editor.hold.${value}`) }),
   );
@@ -352,6 +378,7 @@ const HELPERS = new Set([
   "editor.label.helper",
   "editor.variant.helper",
   "editor.timer_ring.helper",
+  "editor.show_picture.helper",
   "editor.info.helper",
   "editor.hold.helper",
   "editor.active.helper",

@@ -41,7 +41,17 @@ export function kindOf(entityId: string | undefined): Kind {
 }
 
 /** States in which a card counts as on, when the config says nothing. */
-export const ACTIVE_STATES = new Set(["on", "home", "cleaning", "active"]);
+export const ACTIVE_STATES = new Set(["on", "home", "cleaning", "active", "playing"]);
+
+/** Home Assistant's media player features PAUSE and PLAY. */
+const PLAY_PAUSE = 1 | 16384;
+
+/** A media player that can be played or paused. */
+export function canPlayPause(stateObj: HassEntity | undefined): boolean {
+  if (!stateObj || domainOf(stateObj.entity_id) !== "media_player") return false;
+  const features = stateObj.attributes.supported_features;
+  return typeof features === "number" && (features & PLAY_PAUSE) !== 0;
+}
 
 /** A light whose brightness can be set. */
 export function hasBrightness(stateObj: HassEntity | undefined): boolean {

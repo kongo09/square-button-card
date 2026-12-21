@@ -2,7 +2,7 @@
 // standard Home Assistant action object, run by Home Assistant itself; the only
 // one of the card's own is the brightness popup.
 
-import { domainOf, hasBrightness, TOGGLE_DOMAINS } from "./domain";
+import { canPlayPause, domainOf, hasBrightness, TOGGLE_DOMAINS } from "./domain";
 import type { ActionConfig, Gesture, HassEntity, SquareButtonCardConfig } from "./types";
 
 /** The card's own action: the popup with the brightness slider. */
@@ -12,8 +12,9 @@ export const NONE: ActionConfig = { action: "none" };
 
 /**
  * What a gesture does when the config does not say. A hold opens something
- * only on a light that can be dimmed: the brightness slider. Every other card
- * does nothing on hold until a hold action is set.
+ * only on a light that can be dimmed (the brightness slider) and on a media
+ * player (its details, with every control). Every other card does nothing on
+ * hold until a hold action is set.
  */
 export function defaultAction(
   gesture: Gesture,
@@ -21,10 +22,16 @@ export function defaultAction(
   stateObj: HassEntity | undefined,
 ): ActionConfig {
   if (entityId === undefined || gesture === "double_tap") return NONE;
-  if (gesture === "hold") return hasBrightness(stateObj) ? { action: POPUP_ACTION } : NONE;
   const domain = domainOf(entityId);
+  if (gesture === "hold") {
+    if (domain === "media_player") return { action: "more-info" };
+    return hasBrightness(stateObj) ? { action: POPUP_ACTION } : NONE;
+  }
   if (TOGGLE_DOMAINS.has(domain)) return { action: "toggle" };
   const target = { entity_id: entityId };
+  if (canPlayPause(stateObj)) {
+    return { action: "perform-action", perform_action: "media_player.media_play_pause", target };
+  }
   switch (domain) {
     case "button":
     case "input_button":

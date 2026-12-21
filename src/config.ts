@@ -9,12 +9,12 @@ export interface ConfigProblem {
   values: Record<string, string>;
 }
 
-export const VARIANTS = ["default", "alarm", "neutral"] as const;
+export const VARIANTS = ["default", "alarm", "neutral", "icon"] as const;
 export const LIGHT_INFOS = ["brightness", "count", "none"] as const;
 export const GESTURES: readonly Gesture[] = ["tap", "hold", "double_tap"];
 export const CONDITION_LISTS = ["active", "disabled_when"] as const;
 
-const BOOLEANS = ["show_state", "timer_ring", "debug"] as const;
+const BOOLEANS = ["show_state", "timer_ring", "show_picture", "debug"] as const;
 const TEXTS = ["entity", "name", "icon", "label"] as const;
 
 const isObject = (value: unknown): value is Record<string, unknown> =>

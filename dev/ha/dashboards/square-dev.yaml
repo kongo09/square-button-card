@@ -196,6 +196,41 @@ views:
             entity: switch.ac
             name: Debug
             debug: true
+      - type: grid
+        cards:
+          - type: heading
+            heading: Media, cameras, icon style
+          - type: custom:square-button-card
+            entity: media_player.walkman
+          - type: custom:square-button-card
+            entity: media_player.lounge_room
+          - type: custom:square-button-card
+            entity: media_player.kitchen
+            show_picture: false
+            name: Kitchen, icon only
+          - type: custom:square-button-card
+            entity: media_player.browse
+            name: Browse, no play
+          - type: custom:square-button-card
+            entity: camera.demo_camera
+            name: Camera
+          - type: custom:square-button-card
+            entity: camera.demo_camera_png
+            name: Camera png
+          - type: custom:square-button-card
+            entity: light.ceiling_lights
+            name: Icon style
+            icon: kongo09:ceiling-light
+            variant: icon
+          - type: custom:square-button-card
+            entity: light.bed_light
+            name: Icon style
+            icon: kongo09:hanging-light
+            variant: icon
+          - type: custom:square-button-card
+            entity: input_boolean.guest_mode
+            name: Icon style
+            variant: icon
   - title: Four columns
     path: columns
     type: sections

@@ -4,6 +4,7 @@
 import { actionFor, changesSomething, hasAction } from "./actions";
 import { allMatch, matches } from "./conditions";
 import { GESTURES, parseSeconds } from "./config";
+import { coverOf, type Cover } from "./cover";
 import {
   ACTIVE_STATES,
   brightnessPercent,
@@ -18,12 +19,13 @@ import { timerView, type TimerView } from "./timer";
 import type { HassEntity, HomeAssistant, SquareButtonCardConfig } from "./types";
 
 /**
- * The icon's colours; the styles map each to two variables. "plain" is a card
- * that changes something, "status" one that only shows: both are drawn in
- * Home Assistant's grey for off. "action" is the blue of a button, scene or
- * script.
+ * The icon's colours; the styles map each to two variables. "on" is an
+ * inverted card's, "accent" the same accent on a card that stays as it is
+ * (`variant: icon`). "plain" is a card that changes something, "status" one
+ * that only shows: both are drawn in Home Assistant's grey for off. "action"
+ * is the blue of a button, scene or script.
  */
-export type IconColors = "on" | "plain" | "action" | "status" | "unavailable" | "alarm";
+export type IconColors = "on" | "accent" | "plain" | "action" | "status" | "unavailable" | "alarm";
 
 /** The card's background: as usual, inverted when on, red for an alarm. */
 export type Appearance = "normal" | "inverted" | "alarm";
@@ -49,6 +51,8 @@ export interface Look {
   spinS?: number;
   /** The countdown ring of a running or paused timer. */
   timer?: TimerView;
+  /** The picture over the whole card: cover art, a camera's stream or still image. */
+  cover?: Cover;
   name: string;
   label: string;
 }
@@ -133,9 +137,10 @@ export function computeLook(
     allMatch(hass, config.disabled_when, entityId);
   const variant = config.variant ?? "default";
 
+  // `neutral` and `icon` never invert; `icon` shows "on" in the icon alone.
   let appearance: Appearance = "normal";
   if (active && variant === "alarm") appearance = "alarm";
-  else if (active && variant !== "neutral") appearance = "inverted";
+  else if (active && variant === "default") appearance = "inverted";
 
   // A card that only shows something (details, another view, a link, or
   // nothing) is grey. A button, scene or script has no state of its own: it is
@@ -145,6 +150,7 @@ export function computeLook(
   if (unavailable) colors = "unavailable";
   else if (appearance === "alarm") colors = "alarm";
   else if (appearance === "inverted") colors = "on";
+  else if (active && variant === "icon") colors = "accent";
   else if (kind === "trigger") colors = actions.some(hasAction) ? "action" : "status";
   else colors = actions.some(changesSomething) ? "plain" : "status";
 
@@ -188,6 +194,7 @@ export function computeLook(
     picture,
     spinS: spinOf(hass, config, entityId),
     timer,
+    cover: coverOf(config, stateObj, nowMs),
     name,
     label,
   };

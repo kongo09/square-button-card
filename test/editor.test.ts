@@ -6,11 +6,12 @@ import {
   computeHelper,
   computeLabel,
   configSchema,
+  formContext,
   fromFormData,
   toFormData,
   type FormSchema,
 } from "../src/editor";
-import { card } from "./fixtures";
+import { card, entity, PORCH_CAM, SOFA_ON, WALKMAN } from "./fixtures";
 
 const flat = (schema: readonly FormSchema[]): FormSchema[] =>
   schema.flatMap((item) => (item.schema ? flat(item.schema) : [item]));
@@ -22,6 +23,7 @@ describe("toFormData", () => {
       type: "custom:square-button-card",
       entity: "light.sofa",
       timer_ring: true,
+      show_picture: true,
       variant: "default",
       info: "brightness",
       hold: "none",
@@ -113,6 +115,20 @@ describe("fromFormData", () => {
     ).toEqual({ entity: "timer.pause", timer_ring: true });
   });
 
+  it("keeps the picture switch for a media player and a camera, and an old one elsewhere", () => {
+    for (const id of ["media_player.tv", "camera.porch"]) {
+      expect(fromFormData({ entity: id, show_picture: false })).toEqual({
+        entity: id,
+        show_picture: false,
+      });
+      expect(fromFormData({ entity: id, show_picture: true })).toEqual({ entity: id });
+    }
+    expect(fromFormData({ entity: "light.a", show_picture: false })).toEqual({ entity: "light.a" });
+    expect(
+      fromFormData({ entity: "light.a", show_picture: true }, card({ show_picture: false })),
+    ).toEqual({ entity: "light.a", show_picture: false });
+  });
+
   it("keeps the line above the name for a light only", () => {
     expect(fromFormData({ entity: "light.all", info: "count" })).toEqual({
       entity: "light.all",
@@ -145,6 +161,14 @@ describe("fromFormData", () => {
     expect(hold({ hold: "custom" })).toBeUndefined();
     // Without a choice, the action field as it is.
     expect(hold({ hold_action: navigate })).toBe(navigate);
+  });
+
+  it("leaves out the details on hold for a media player: they are its default", () => {
+    const media = formContext("media_player.walkman", WALKMAN);
+    const hold = (choice: string) =>
+      fromFormData({ entity: "media_player.walkman", hold: choice }, card({}), media).hold_action;
+    expect(hold("info")).toBeUndefined();
+    expect(hold("none")).toEqual({ action: "none" });
   });
 
   it("turns one state back into one text, and drops empty ones", () => {
@@ -181,6 +205,31 @@ describe("fromFormData", () => {
       tap_action: { action: "toggle" },
     });
     expect(fromFormData(toFormData(config), config)).toEqual(config);
+  });
+});
+
+describe("formContext", () => {
+  it("knows what a hold does by default, as the card does", () => {
+    expect(formContext("light.sofa", SOFA_ON)).toEqual({
+      dimmable: true,
+      defaultHold: "dimmer",
+      customHold: false,
+    });
+    expect(formContext("media_player.walkman", WALKMAN, true)).toEqual({
+      dimmable: false,
+      defaultHold: "info",
+      customHold: true,
+    });
+    expect(formContext("camera.porch", PORCH_CAM).defaultHold).toBe("none");
+    expect(formContext(undefined, undefined).defaultHold).toBe("none");
+  });
+
+  it("shows the entity's default hold as its choice", () => {
+    const media = formContext("media_player.tv", entity("media_player.tv", "off"));
+    expect(toFormData(card({ entity: "media_player.tv" }), media).hold).toBe("info");
+    expect(
+      toFormData(card({ entity: "media_player.tv", hold_action: { action: "none" } }), media).hold,
+    ).toBe("none");
   });
 });
 
@@ -268,6 +317,18 @@ describe("configSchema", () => {
     ]);
   });
 
+  it("offers the picture switch only for a media player and a camera", () => {
+    const display = (entity: string) => {
+      const section = configSchema("en", entity).find((item) => item.title === "Display");
+      return names(section?.schema ?? []);
+    };
+    expect(display("media_player.tv")).toEqual(["label", "variant", "show_state", "show_picture"]);
+    expect(display("camera.porch")).toContain("show_picture");
+    for (const entity of ["light.a", "person.alex", "timer.pause", ""]) {
+      expect(display(entity)).not.toContain("show_picture");
+    }
+  });
+
   it("offers the ring switch only for a timer", () => {
     expect(names(configSchema("en", "timer.pause"))).toContain("timer_ring");
     expect(names(configSchema("en", ""))).not.toContain("timer_ring");
@@ -319,6 +380,7 @@ describe("configSchema", () => {
       { value: "default", label: "Invertiert, wenn an" },
       { value: "alarm", label: "Rot, wenn an" },
       { value: "neutral", label: "Nie invertiert" },
+      { value: "icon", label: "Aktives Symbol, wenn an" },
     ]);
   });
 
@@ -358,8 +420,10 @@ describe("labels and helpers", () => {
     expect(computeLabel("en", { name: "entity" })).toBeUndefined();
     expect(computeLabel("en", { name: "hold" })).toBe("On hold");
     expect(computeHelper("en", { name: "hold" })).toBe(
-      "What a press and hold does. Unless you choose otherwise: the brightness slider for a light that can be dimmed, nothing for anything else.",
+      "What a press and hold does. Unless you choose otherwise: the brightness slider for a light that can be dimmed, the details of a media player, nothing for anything else.",
     );
+    expect(computeLabel("de", { name: "show_picture" })).toBe("Bild über die ganze Karte");
+    expect(computeHelper("en", { name: "show_picture" })).toMatch(/^A media player's cover art/);
     expect(computeHelper("en", { name: "hold_action" })).toBeUndefined();
     expect(computeHelper("en", { name: "name" })).toBeUndefined();
   });

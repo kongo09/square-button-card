@@ -5,12 +5,13 @@
 
 import { LitElement, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
-import { domainOf, hasBrightness } from "./domain";
+import { domainOf } from "./domain";
 import {
   assertConfig,
   computeHelper,
   computeLabel,
   configSchema,
+  formContext,
   fromFormData,
   holdChoice,
   toFormData,
@@ -65,11 +66,14 @@ export class SquareButtonCardEditor extends LitElement {
     this._config = config;
   }
 
-  /** Whether the card's light can be dimmed, and whether a custom hold is chosen. */
+  /**
+   * Whether the card's light can be dimmed, what a hold does by default, and
+   * whether a custom hold is chosen.
+   */
   private _context(): FormContext {
     const entity = this._config?.entity || undefined;
-    const dimmable = hasBrightness(entity === undefined ? undefined : this.hass?.states[entity]);
-    return { dimmable, customHold: this._customHold };
+    const stateObj = entity === undefined ? undefined : this.hass?.states[entity];
+    return formContext(entity, stateObj, this._customHold);
   }
 
   /**
@@ -83,7 +87,7 @@ export class SquareButtonCardEditor extends LitElement {
     if (this._form?.key !== key) {
       this._form = {
         key,
-        schema: configSchema(language, entity, { dimmable: context.dimmable, customHold: custom }),
+        schema: configSchema(language, entity, { ...context, customHold: custom }),
       };
     }
     return this._form.schema;

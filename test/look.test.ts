@@ -18,12 +18,14 @@ import {
   MOVIE,
   PAUSE_IDLE,
   PLAIN_LAMP,
+  PORCH_CAM,
   PURIFIER,
   ROBIN,
   SOFA_OFF,
   SOFA_ON,
   TV,
   VACUUM,
+  WALKMAN,
 } from "./fixtures";
 
 const NOW = Date.parse("2026-12-20T12:00:00Z");
@@ -44,6 +46,8 @@ const all = [
   TV,
   AMP,
   PAUSE_IDLE,
+  WALKMAN,
+  PORCH_CAM,
 ];
 const hass = makeHass(all);
 const look = (config: Partial<SquareButtonCardConfig>, h = hass) =>
@@ -189,6 +193,64 @@ describe("alarm variant", () => {
       appearance: "normal",
       colors: "plain",
     });
+  });
+});
+
+describe("icon variant: only the icon shows on", () => {
+  it("on: the card stays as it is, the icon takes the accent", () => {
+    expect(look({ entity: "light.sofa", variant: "icon" })).toMatchObject({
+      active: true,
+      appearance: "normal",
+      colors: "accent",
+      label: "50%",
+    });
+  });
+
+  it("off: like any card that is off", () => {
+    expect(look({ entity: "input_boolean.guest", variant: "icon" })).toMatchObject({
+      active: false,
+      appearance: "normal",
+      colors: "plain",
+    });
+  });
+
+  it("unavailable stays unavailable; a running timer keeps its ring", () => {
+    const off = makeHass([entity("switch.x", "unavailable")]);
+    expect(look({ entity: "switch.x", variant: "icon" }, off).colors).toBe("unavailable");
+    const running = entity("timer.pause", "active", {
+      duration: "0:10:00",
+      finishes_at: "2026-12-20T12:04:30Z",
+    });
+    expect(look({ entity: "timer.pause", variant: "icon" }, makeHass([running]))).toMatchObject({
+      appearance: "normal",
+      colors: "accent",
+      timer: { mode: "active" },
+    });
+  });
+});
+
+describe("media players and cameras", () => {
+  it("a media player that plays counts as on and is covered by its art", () => {
+    expect(look({ entity: "media_player.walkman" })).toMatchObject({
+      kind: "toggle",
+      active: true,
+      appearance: "inverted",
+      name: "Walkman",
+      cover: { kind: "art", src: WALKMAN.attributes.entity_picture },
+    });
+  });
+
+  it("paused: no cover, not on", () => {
+    const paused = makeHass([entity("media_player.walkman", "paused", WALKMAN.attributes)]);
+    expect(look({ entity: "media_player.walkman" }, paused)).toMatchObject({
+      active: false,
+      cover: undefined,
+    });
+  });
+
+  it("a camera is covered by its stream; show_picture: false keeps the icon", () => {
+    expect(look({ entity: "camera.porch" }).cover?.kind).toBe("live");
+    expect(look({ entity: "camera.porch", show_picture: false }).cover).toBeUndefined();
   });
 });
 

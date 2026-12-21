@@ -1,10 +1,17 @@
 // The card picker: the config a new card starts with, and the suggestion for
 // an entity. Pure.
 
+import { PICTURE_DOMAINS } from "./cover";
 import { domainOf, PRESENCE_DOMAINS, TOGGLE_DOMAINS, TRIGGER_DOMAINS } from "./domain";
 import type { HomeAssistant } from "./types";
 
-const SUGGESTED = new Set([...TOGGLE_DOMAINS, ...TRIGGER_DOMAINS, ...PRESENCE_DOMAINS, "timer"]);
+const SUGGESTED = new Set([
+  ...TOGGLE_DOMAINS,
+  ...TRIGGER_DOMAINS,
+  ...PRESENCE_DOMAINS,
+  ...PICTURE_DOMAINS,
+  "timer",
+]);
 
 /**
  * The first light not yet on the dashboard, else one that is, else any entity

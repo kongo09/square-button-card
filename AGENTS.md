@@ -8,8 +8,8 @@ decisions taken, with dates.
 ## What this is
 
 A custom dashboard card for Home Assistant (`custom:square-button-card`): a square button
-for toggles, buttons, scenes, scripts, persons and timers, with a brightness slider on hold
-for dimmable lights. It is written in TypeScript with Lit and built by Vite into one file,
+for toggles, buttons, scenes, scripts, persons, timers, media players and cameras, with a
+brightness slider on hold for dimmable lights. It is written in TypeScript with Lit and built by Vite into one file,
 `dist/square-button-card.js`. That file is not in the repository; the release workflow
 builds it and attaches it to the GitHub release.
 
@@ -37,9 +37,9 @@ The compose file starts two containers:
 `npm run ha:onboard` creates the test user (`dev` / `dev-dev-dev`), downloads the kongo09
 icon pack at a pinned release into a Docker volume, and sets the two test persons. The
 fixture entities come from `dev/ha/configuration.yaml`: Home Assistant's `demo` platform,
-helpers, a template light without brightness, a scene, a script and a timer. The YAML
-dashboard "Square buttons" (`/square-dev`) shows every kind of card, with a view of 4-column
-cards next to Home Assistant's tile and button cards.
+helpers, a template light without brightness, a scene, a script, a timer, and the demo's
+media players and cameras. The YAML dashboard "Square buttons" (`/square-dev`) shows every
+kind of card, with a view of 4-column cards next to Home Assistant's tile and button cards.
 
 Other scripts:
 
@@ -64,6 +64,7 @@ After a rebuild, reload the Home Assistant page without the cache to get the new
 | `src/domain.ts`            | Kinds of entity (toggle, trigger, presence, timer) and brightness.         |
 | `src/config.ts`            | Checks a configuration and names the first problem.                        |
 | `src/timer.ts`             | The countdown ring of a timer: time left, minutes text.                    |
+| `src/cover.ts`             | The picture over the card: cover art, a camera's stream or still image.    |
 | `src/popup.ts`             | The brightness slider, on the browser's `<dialog>`.                        |
 | `src/editor.ts`            | The form of the visual editor and the conversion to and from it. Pure.     |
 | `src/editor-element.ts`    | The editor element: shows that form with Home Assistant's `ha-form`.       |
@@ -88,7 +89,7 @@ After a rebuild, reload the Home Assistant page without the cache to get the new
 - Coverage stays at 95 % or above for statements, branches, functions and lines. New
   behaviour comes with tests; a bug fix comes with a test that fails without the fix.
 - Logic goes into the pure modules (`look.ts`, `conditions.ts`, `actions.ts`, `timer.ts`,
-  `config.ts`, `editor.ts`), where it can be tested without a browser. The card element
+  `cover.ts`, `config.ts`, `editor.ts`), where it can be tested without a browser. The card element
   stays thin.
 - Actions are standard Home Assistant action objects, run by Home Assistant through the
   `hass-action` event. The card calls a service itself only from the brightness slider.

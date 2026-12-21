@@ -6,7 +6,17 @@ import { debugText } from "../src/debug";
 import { GRID_OPTIONS, hasFixedRows } from "../src/grid";
 import { computeLook } from "../src/look";
 import { entitySuggestion, stubConfig } from "../src/picker";
-import { card, entity, GUEST, makeHass, PAUSE_IDLE, PURIFIER, SOFA_ON, TV } from "./fixtures";
+import {
+  card,
+  entity,
+  GUEST,
+  makeHass,
+  PAUSE_IDLE,
+  PORCH_CAM,
+  PURIFIER,
+  SOFA_ON,
+  TV,
+} from "./fixtures";
 
 const NOW = Date.parse("2026-12-20T12:00:00Z");
 
@@ -34,11 +44,20 @@ describe("stubConfig", () => {
 describe("entitySuggestion", () => {
   it("suggests the card for the domains it knows, and nothing for others", () => {
     const type = "custom:square-button-card";
-    for (const id of ["light.a", "scene.b", "person.c", "timer.d", "input_boolean.e"]) {
+    const known = [
+      "light.a",
+      "scene.b",
+      "person.c",
+      "timer.d",
+      "input_boolean.e",
+      "media_player.f",
+      "camera.g",
+    ];
+    for (const id of known) {
       expect(entitySuggestion(id, type)).toEqual({ config: { type, entity: id } });
     }
     expect(entitySuggestion("sensor.outside", type)).toBeNull();
-    expect(entitySuggestion("media_player.tv", type)).toBeNull();
+    expect(entitySuggestion("weather.home", type)).toBeNull();
   });
 });
 
@@ -108,6 +127,11 @@ describe("debugText", () => {
     const person = card({ entity: "person.alex", active: [{ state: "home" }] });
     expect(debugText("1", withPicture, person, computeLook(withPicture, person, NOW))).toContain(
       "icon: (entity's own), picture",
+    );
+    const cam = makeHass([PORCH_CAM]);
+    const camera = card({ entity: "camera.porch" });
+    expect(debugText("1", cam, camera, computeLook(cam, camera, NOW))).toContain(
+      "icon: (entity's own), covered by live",
     );
     const noEntity = card({ active: [{ state: "on" }] });
     expect(

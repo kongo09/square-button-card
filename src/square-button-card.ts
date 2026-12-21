@@ -3,6 +3,7 @@ import { property, state } from "lit/decorators.js";
 import { keyed } from "lit/directives/keyed.js";
 import { actionFor, allowedWhenBlocked, hasAction, POPUP_ACTION } from "./actions";
 import { configProblem, GESTURES } from "./config";
+import { msToNextStill, type Cover } from "./cover";
 import { debugText } from "./debug";
 import { EDITOR_TAG, loadForm } from "./editor-element";
 import { Gestures } from "./gestures";
@@ -37,10 +38,19 @@ export class SquareButtonCard extends LitElement {
 
   @state() private _copied = false;
 
+  /**
+   * On the page. A picture that covers the card is loaded only then: a camera's
+   * stream would otherwise keep running for a view that is not shown.
+   */
+  @state() private _attached = false;
+
+  /** The address of a cover that did not load; the card shows its icon instead. */
+  @state() private _brokenCover?: string;
+
   private _watched: string[] = [];
 
-  /** Redraws the minutes of a running timer. */
-  private _minuteTimer?: ReturnType<typeof setTimeout>;
+  /** Redraws the minutes of a running timer, and fetches a camera's still image anew. */
+  private _refreshTimer?: ReturnType<typeof setTimeout>;
 
   /** The ring animation's start, fixed per run of the timer. */
   private _ring?: { key: string; delayS: number };
@@ -99,12 +109,18 @@ export class SquareButtonCard extends LitElement {
     return { ...GRID_OPTIONS };
   }
 
+  public override connectedCallback(): void {
+    super.connectedCallback();
+    this._attached = true;
+  }
+
   public override disconnectedCallback(): void {
     super.disconnectedCallback();
     this._gestures.dispose();
-    clearTimeout(this._minuteTimer);
-    this._minuteTimer = undefined;
+    clearTimeout(this._refreshTimer);
+    this._refreshTimer = undefined;
     this._popupOpen = false;
+    this._attached = false;
   }
 
   private _stateObj() {
@@ -173,14 +189,46 @@ export class SquareButtonCard extends LitElement {
   }
 
   protected override updated(): void {
-    clearTimeout(this._minuteTimer);
-    this._minuteTimer = undefined;
-    const timer = this._look()?.timer;
+    clearTimeout(this._refreshTimer);
+    this._refreshTimer = undefined;
+    if (!this._attached) return;
+    const look = this._look();
+    const delays: number[] = [];
+    const timer = look?.timer;
     if (timer?.mode === "active" && timer.remainingS > 0) {
-      this._minuteTimer = setTimeout(() => {
-        this.requestUpdate();
-      }, msToNextMinute(timer.remainingS));
+      delays.push(msToNextMinute(timer.remainingS));
     }
+    if (look?.cover?.kind === "still") delays.push(msToNextStill(Date.now()));
+    if (delays.length > 0) {
+      this._refreshTimer = setTimeout(
+        () => {
+          this.requestUpdate();
+        },
+        Math.min(...delays),
+      );
+    }
+  }
+
+  /** A cover that does not load gives way to the icon, until its address changes. */
+  private readonly _coverFailed = (event: Event): void => {
+    this._brokenCover = (event.target as HTMLImageElement).getAttribute("src") ?? undefined;
+  };
+
+  /** The cover to show, unless it failed to load. */
+  private _coverOf(look: Look): Cover | undefined {
+    return look.cover && look.cover.src !== this._brokenCover ? look.cover : undefined;
+  }
+
+  /**
+   * The picture over the whole card. Off the page its address is taken away,
+   * which ends a camera's stream; back on the page it loads again.
+   */
+  private _renderCover(cover: Cover) {
+    return html`
+      <div class="cover" data-kind=${cover.kind}>
+        <img src=${this._attached ? cover.src : nothing} alt="" @error=${this._coverFailed} />
+      </div>
+    `;
   }
 
   /** The delay that starts the ring's animation where the timer is now. */
@@ -291,8 +339,10 @@ export class SquareButtonCard extends LitElement {
       const action = this._actionFor(gesture);
       return hasAction(action) && (!look.blocked || allowedWhenBlocked(action));
     });
+    const cover = this._coverOf(look);
     const classes = [
       look.appearance,
+      cover ? "covered" : "",
       look.disabled ? "disabled" : "",
       look.unavailable ? "unavailable" : "",
       interactive ? "" : "blocked",
@@ -315,9 +365,12 @@ export class SquareButtonCard extends LitElement {
         @keydown=${gestures.keyDown}
         @contextmenu=${gestures.contextMenu}
       >
+        ${cover ? this._renderCover(cover) : nothing}
         ${interactive ? html`<ha-ripple></ha-ripple>` : nothing}
         <div class="content">
-          <div class="icon-cell" data-colors=${look.colors}>${this._renderIcon(look)}</div>
+          <div class="icon-cell" data-colors=${look.colors}>
+            ${cover ? nothing : this._renderIcon(look)}
+          </div>
           <div class="label" title=${look.label}>${look.label}</div>
           <div class="name" title=${look.name}>${look.name}</div>
         </div>

@@ -8,7 +8,7 @@ import {
   NONE,
   POPUP_ACTION,
 } from "../src/actions";
-import { card, entity, PLAIN_LAMP, SOFA_ON } from "./fixtures";
+import { card, entity, PLAIN_LAMP, PORCH_CAM, SOFA_ON, WALKMAN } from "./fixtures";
 
 describe("default tap per domain (spec 3.1)", () => {
   it.each(["light.a", "switch.a", "input_boolean.a", "fan.a", "climate.a", "humidifier.a"])(
@@ -35,8 +35,26 @@ describe("default tap per domain (spec 3.1)", () => {
     expect(defaultAction("tap", id, undefined)).toEqual(NONE);
   });
 
-  it.each(["timer.a", "vacuum.a", "sensor.a"])("%s opens the details", (id) => {
+  it.each(["timer.a", "vacuum.a", "sensor.a", "camera.a"])("%s opens the details", (id) => {
     expect(defaultAction("tap", id, undefined)).toEqual({ action: "more-info" });
+  });
+
+  it("a media player plays or pauses", () => {
+    expect(defaultAction("tap", "media_player.walkman", WALKMAN)).toEqual({
+      action: "perform-action",
+      perform_action: "media_player.media_play_pause",
+      target: { entity_id: "media_player.walkman" },
+    });
+  });
+
+  it("a media player that cannot play or pause, or is gone, opens the details", () => {
+    const library = entity("media_player.library", "playing", { supported_features: 4325376 });
+    expect(defaultAction("tap", "media_player.library", library)).toEqual({
+      action: "more-info",
+    });
+    expect(defaultAction("tap", "media_player.gone", undefined)).toEqual({
+      action: "more-info",
+    });
   });
 
   it("without entity nothing happens", () => {
@@ -60,6 +78,19 @@ describe("default hold and double tap", () => {
     ["person.a", undefined],
   ])("%s does nothing on hold: nothing is set for it", (id, stateObj) => {
     expect(defaultAction("hold", id, stateObj)).toEqual(NONE);
+  });
+
+  it("a media player opens its details, with every control, whatever it can do", () => {
+    expect(defaultAction("hold", "media_player.walkman", WALKMAN)).toEqual({
+      action: "more-info",
+    });
+    expect(defaultAction("hold", "media_player.gone", undefined)).toEqual({
+      action: "more-info",
+    });
+  });
+
+  it("a camera does nothing on hold: a tap opens its details", () => {
+    expect(defaultAction("hold", "camera.porch", PORCH_CAM)).toEqual(NONE);
   });
 
   it("double tap does nothing by default", () => {
