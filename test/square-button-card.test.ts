@@ -694,6 +694,15 @@ describe("a spool of filament", () => {
     expect(text(card, ".name")).toBe("Dark Blue");
     expect(box.getAttribute("aria-label")).toBe("PLA Matte, Dark Blue, 68%");
     expect(box.classList.contains("halo")).toBe(false);
+    expect(box.classList.contains("in-use")).toBe(false);
+  });
+
+  it("the spool in use: its ring blinks, and the label says so", async () => {
+    const feeding = entity(SPOOL.entity_id, SPOOL.state, { ...SPOOL.attributes, active: true });
+    const card = await mount({ entity: SPOOL.entity_id }, makeHass([feeding], "de"));
+    const box = haCard(card);
+    expect(box.classList.contains("in-use")).toBe(true);
+    expect(box.getAttribute("aria-label")).toBe("PLA Matte, Dark Blue, 68\u00a0%, in Verwendung");
   });
 
   it("a gradient from white to black: the ink gets a halo", async () => {

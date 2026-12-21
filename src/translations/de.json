@@ -17,6 +17,7 @@
   "info.count": "{on} von {total}",
   "popup.brightness": "Helligkeit von {name}",
   "popup.close": "Schließen",
+  "card.filament_in_use": "in Verwendung",
   "debug.copy": "Kopieren",
   "debug.copied": "Kopiert",
   "editor.section.display": "Anzeige",

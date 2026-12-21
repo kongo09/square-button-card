@@ -393,8 +393,22 @@ export const cardStyles = css`
     opacity: 0.38;
   }
 
+  /* The spool the printer feeds from now: its ring, or its icon, blinks slowly. */
+  ha-card.filament.in-use .ring.remain,
+  ha-card.filament.in-use .icon {
+    animation: in-use 2.4s ease-in-out infinite;
+  }
+
+  @keyframes in-use {
+    50% {
+      opacity: 0.25;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .icon.spin {
+    .icon.spin,
+    ha-card.filament.in-use .ring.remain,
+    ha-card.filament.in-use .icon {
       animation: none;
     }
   }

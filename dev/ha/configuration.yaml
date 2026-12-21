@@ -90,8 +90,8 @@ template:
             entity_id: input_boolean.plain_lamp_power
 
   # AMS slots of a 3D printer, with the attributes of the Bambu Lab
-  # integration: a filament fills its card with its colour. Slot 5 does not
-  # know what is left, slot 6 has two colours, slot 7 is empty.
+  # integration: a filament fills its card with its colour. Slot 1 is in use,
+  # slot 5 does not know what is left, slot 6 has two colours, slot 7 is empty.
   - sensor:
       - name: Workshop AMS slot 1
         unique_id: workshop_ams_slot_1
@@ -105,6 +105,7 @@ template:
           type: PLA
           filament_id: GFA01
           tray_uuid: "00000000000000000000000000000001"
+          active: "{{ true }}"
           empty: "{{ false }}"
           remain: "{{ 68 }}"
           remain_enabled: "{{ true }}"

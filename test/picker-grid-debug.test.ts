@@ -146,7 +146,11 @@ describe("debugText", () => {
     );
     const spools = makeHass([
       SPOOL,
-      entity("sensor.ams_slot_2", "PLA", { ...SPOOL.attributes, remain_enabled: false }),
+      entity("sensor.ams_slot_2", "PLA", {
+        ...SPOOL.attributes,
+        remain_enabled: false,
+        in_extruder: true,
+      }),
     ]);
     const slot1 = card({ entity: SPOOL.entity_id });
     expect(debugText("1", spools, slot1, computeLook(spools, slot1, NOW))).toContain(
@@ -154,7 +158,7 @@ describe("debugText", () => {
     );
     const slot2 = card({ entity: "sensor.ams_slot_2" });
     expect(debugText("1", spools, slot2, computeLook(spools, slot2, NOW))).toContain(
-      "filament: #042F56, light ink, left unknown",
+      "filament: #042F56, light ink, left unknown, in use",
     );
     const noEntity = card({ active: [{ state: "on" }] });
     expect(

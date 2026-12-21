@@ -59,7 +59,7 @@ export function debugText(
   if (look.filament) {
     const { background, ink, remain } = look.filament;
     lines.push(
-      `filament: ${background}, ${ink} ink, ${remain === undefined ? "left unknown" : `${String(remain)} % left`}`,
+      `filament: ${background}, ${ink} ink, ${remain === undefined ? "left unknown" : `${String(remain)} % left`}${look.filament.inUse ? ", in use" : ""}`,
     );
   }
   for (const gesture of GESTURES) {

@@ -16,7 +16,15 @@ describe("a spool", () => {
       remain: 68,
       kind: "PLA Matte",
       colorName: "Dark Blue",
+      inUse: false,
     });
+  });
+
+  it.each([
+    ["active", { active: true }],
+    ["in the extruder", { in_extruder: true }],
+  ])("%s: in use", (_, attributes) => {
+    expect(filamentOf(card({}), spool(attributes))?.inUse).toBe(true);
   });
 
   it.each([

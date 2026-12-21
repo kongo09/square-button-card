@@ -373,13 +373,15 @@ export class SquareButtonCard extends LitElement {
       cover ? "covered" : "",
       filament ? "filament" : "",
       filament?.halo ? "halo" : "",
+      filament?.inUse ? "in-use" : "",
       look.disabled ? "disabled" : "",
       look.unavailable ? "unavailable" : "",
       interactive ? "" : "blocked",
     ].join(" ");
     const remain =
       filament?.remain === undefined ? "" : formatPercent(filament.remain, this.hass?.language);
-    const ariaLabel = [look.label, look.name, remain].filter(Boolean).join(", ");
+    const inUse = filament?.inUse ? localize("card.filament_in_use", this.hass?.language) : "";
+    const ariaLabel = [look.label, look.name, remain, inUse].filter(Boolean).join(", ");
 
     return html`
       <ha-card

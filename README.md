@@ -143,6 +143,10 @@ nor white reads well on all of them, the text gets an outline in the other one. 
 AMS does not know what is left, the card shows the sensor's icon in place of the ring. An
 empty slot is a card as for any sensor.
 
+The spool the printer feeds from now, marked `active` or `in_extruder` by the integration,
+has its ring blink slowly, or its icon when the ring is not there. With reduced motion set
+in the system, it stays still; a screen reader hears "in use".
+
 The card knows such a sensor by its attributes: a `color`, a `remain` and the id of a tray
 or a filament. Switch off **Picture over the whole card** for the usual sensor card.
 

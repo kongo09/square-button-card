@@ -4,6 +4,10 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
+## Unreleased
+
+- Added: the ring of the spool the printer feeds from now blinks slowly.
+
 ## 0.5.0
 
 - Added: a slot of a Bambu Lab AMS, or its external spool, fills the card with the

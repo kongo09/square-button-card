@@ -23,6 +23,8 @@ export interface Filament {
   kind?: string;
   /** The name of its colour, such as "Dark Blue". */
   colorName?: string;
+  /** The printer feeds from this spool now: its ring blinks slowly. */
+  inUse: boolean;
 }
 
 /** Brands the integration puts before the kind: "Bambu PLA Matte", "Generic PETG". */
@@ -126,5 +128,6 @@ export function filamentOf(
     remain: remainOf(attributes),
     kind,
     colorName: text(attributes.color_name),
+    inUse: attributes.active === true || attributes.in_extruder === true,
   };
 }
