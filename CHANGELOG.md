@@ -4,7 +4,7 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
-## Unreleased
+## 0.10.1
 
 - Fixed: a colour typed into the editor's colour list, such as `magenta`, no longer
   disappears. The card takes every colour CSS knows: its names, hex codes with 3, 4, 6 or
