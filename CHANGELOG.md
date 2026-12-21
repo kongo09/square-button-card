@@ -4,7 +4,7 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
-## Unreleased
+## 0.10.0
 
 - Added: `background: { color: cyan }` takes Home Assistant's named colours, the ones the
   tile card offers, such as `primary`, `teal` or `deep-orange`. The card fills with the
