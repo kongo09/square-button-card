@@ -158,7 +158,7 @@ export function demoEntities(now = Date.now()): DemoEntity[] {
     },
     {
       entity_id: "camera.driveway",
-      state: "idle",
+      state: "streaming",
       attributes: { friendly_name: "Driveway", entity_picture: DRIVEWAY },
     },
   ];

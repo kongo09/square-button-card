@@ -64,12 +64,12 @@ describe("a camera", () => {
     });
   });
 
-  it("that is idle: its still image, with the time of the refresh", () => {
+  it("that is idle: its still image in grey, with the time of the refresh", () => {
     const camera = entity("camera.porch", "idle", PORCH_CAM.attributes);
     expect(coverOf(card({}), camera, NOW)).toEqual({
       kind: "still",
       src: `/api/camera_proxy/camera.porch?token=t1&time=${BUCKET}`,
-      grey: false,
+      grey: true,
     });
     // The same address until the next refresh is due.
     expect(coverOf(card({}), camera, NOW + 1000)?.src).toBe(coverOf(card({}), camera, NOW)?.src);
@@ -86,7 +86,11 @@ describe("a camera", () => {
       grey: false,
     });
     const path = entity("camera.b", "idle", { entity_picture: "/local/b.jpg" });
-    expect(coverOf(card({}), path, NOW)?.src).toBe(`/local/b.jpg?time=${BUCKET}`);
+    expect(coverOf(card({}), path, NOW)).toEqual({
+      kind: "still",
+      src: `/local/b.jpg?time=${BUCKET}`,
+      grey: true,
+    });
   });
 
   it.each(["unavailable", "unknown"])("that is %s: no cover", (state) => {

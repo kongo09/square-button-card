@@ -708,12 +708,14 @@ describe("a picture over the card", () => {
     const idle = entity("camera.porch", "idle", PORCH_CAM.attributes);
     const card = await mount(config, makeHass([idle]));
     expect(q(card, ".cover")?.dataset.kind).toBe("still");
+    expect(q(card, ".cover")?.classList.contains("grey")).toBe(true);
     expect(q(card, ".icon-cell ha-icon")?.icon).toBe("mdi:play");
     expect(q(card, ".icon-cell ha-state-icon")).toBeNull();
 
     card.hass = makeHass([PORCH_CAM]);
     await card.updateComplete;
     expect(q(card, ".cover")?.dataset.kind).toBe("live");
+    expect(q(card, ".cover")?.classList.contains("grey")).toBe(false);
     expect(q(card, ".icon-cell .icon")).toBeNull();
   });
 

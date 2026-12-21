@@ -4,6 +4,13 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
+## Unreleased
+
+- Changed: a camera that neither streams nor records shows its still image greyed out, as
+  a paused media player shows its cover art.
+- Changed: an icon over a greyed-out picture is drawn in the text colour, without a shadow,
+  so that it stands out in a light theme too.
+
 ## 0.4.3
 
 - Fixed: an icon set with `icon` or `icons` shows over the picture of a media player or a

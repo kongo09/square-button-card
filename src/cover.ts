@@ -8,14 +8,18 @@ import type { HassEntity, SquareButtonCardConfig } from "./types";
  * - art: the cover art of a media player; in grey while it does not play.
  * - live: the camera's stream, as Motion JPEG, which an `<img>` shows as it
  *   comes. Home Assistant makes one for every camera.
- * - still: the camera's picture, fetched anew every STILL_REFRESH_MS.
+ * - still: the camera's picture, fetched anew every STILL_REFRESH_MS; in grey
+ *   while the camera neither streams nor records.
  */
 export type CoverKind = "art" | "live" | "still";
 
 export interface Cover {
   kind: CoverKind;
   src: string;
-  /** Drawn in grey: the cover art of a media player that is paused or stopped. */
+  /**
+   * Drawn in grey: the cover art of a media player that is paused or stopped,
+   * the still image of a camera that does not stream.
+   */
   grey: boolean;
 }
 
@@ -52,14 +56,19 @@ function cameraCover(stateObj: HassEntity, nowMs: number): Cover | undefined {
   if (LIVE_STATES.has(stateObj.state) && picture.startsWith(STILL_PATH)) {
     return { kind: "live", src: STREAM_PATH + picture.slice(STILL_PATH.length), grey: false };
   }
-  return { kind: "still", src: refreshed(picture, nowMs), grey: false };
+  return {
+    kind: "still",
+    src: refreshed(picture, nowMs),
+    grey: !LIVE_STATES.has(stateObj.state),
+  };
 }
 
 /**
  * What covers the card, or undefined for the usual icon: nothing for an entity
  * that is unavailable, a media player without a picture, and nothing at all
  * with `show_picture: false`. A media player that is paused or stopped keeps
- * its cover art in grey, so the card still looks like the player it was.
+ * its cover art in grey, so the card still looks like the player it was; a
+ * camera that does not stream shows its still image in grey.
  */
 export function coverOf(
   config: SquareButtonCardConfig,

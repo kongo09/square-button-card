@@ -329,6 +329,16 @@ export const cardStyles = css`
     filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
   }
 
+  /*
+   * Over a picture in grey, which fades into the card's background, the icon is
+   * drawn as on a plain card: in the text colour, without a shadow.
+   */
+  .cover.grey ~ .content .icon {
+    --icon-primary-color: var(--primary-text-color);
+    --icon-secondary-color: var(--secondary-text-color);
+    filter: none;
+  }
+
   ha-card.disabled .cover,
   ha-card.unavailable .cover {
     opacity: 0.38;

@@ -73,15 +73,17 @@ white over a shade. When it pauses or stops, the cover art stays, greyed out, so
 still looks like the player it was. A player that has no picture, such as some radios, or
 one that drops its picture when it stops, shows its icon.
 
-A camera fills the card with its live picture while it streams or records, and with its still
-image otherwise, fetched again every 10 seconds. The card loads the picture only while it is
-on the screen: on another view, the stream stops.
+A camera fills the card with its live picture while it streams or records. Otherwise it
+shows its still image, greyed out like a paused player's cover art, and fetches it again
+every 10 seconds. The card loads the picture only while it is on the screen: on another
+view, the stream stops.
 
 To show the picture alone, without the shade, give the card a space as its name. A name
 or label of only spaces counts as none.
 
 The picture takes the place of the entity's icon. An icon you set with `icon` or `icons` is
-drawn over the picture in white, for example a play symbol while a camera does not stream:
+drawn over the picture, for example a play symbol while a camera does not stream. It is
+white over a picture in colour, and in the text colour over one greyed out:
 
 ```yaml
 type: custom:square-button-card
