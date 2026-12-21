@@ -141,6 +141,9 @@ export class SquareButtonCardEditor extends LitElement {
     this._background = event.detail.value.background_choice as BackgroundChoice | undefined;
     this._customRing = event.detail.value.ring_choice === "ring";
     const config = fromFormData(event.detail.value, this._config, this._context());
+    // The form shows the config, not what was typed: a colour that is none goes back.
+    this._config = config;
+    this.requestUpdate();
     this.dispatchEvent(
       new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }),
     );

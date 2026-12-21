@@ -6,7 +6,7 @@
 // lists the attributes of the entity that applies, which the form data carries
 // in a key of its own (`background_of`, `ring_of`).
 
-import { isThemeColor, parseColor } from "./color";
+import { parseColor } from "./color";
 import { RING_TEXTS } from "./config";
 import type {
   BackgroundConfig,
@@ -146,11 +146,13 @@ export function backgroundData(
 }
 
 /**
- * A colour as the dropdown of named colours shows it: the name, such as
- * "cyan", or "#RRGGBB" for any other colour, which it lists as one of one's own.
+ * A colour as the dropdown of named colours shows it: a text as it is
+ * written, such as "cyan", "magenta" or "#4af"; `[r, g, b]` as "#RRGGBB".
+ * The dropdown lists a colour that is not one of its names as one's own.
  */
 function ownColor(value: unknown): string | undefined {
-  return isThemeColor(value) ? value : parseColor(value)?.hex;
+  if (typeof value === "string") return value.trim() || undefined;
+  return parseColor(value)?.hex;
 }
 
 /**
@@ -194,9 +196,15 @@ export function backgroundFromData(
       return set(camera?.startsWith("camera.") ? { camera } : undefined);
     }
     case "color": {
-      const color = ownColor(data.bg_color);
+      // What was picked or typed in, as it was written; nothing that is no colour.
+      const picked = ownColor(data.bg_color);
+      const color = parseColor(picked) === undefined ? undefined : picked;
       const old = typeof before.background === "object" ? before.background : undefined;
-      // A colour written another way, such as "#4af", stays as it was.
+      // Typed in, but no colour: the colour stays as it was.
+      if (picked !== undefined && color === undefined && old && "color" in old) {
+        return isSource(old.color) ? {} : { background: old };
+      }
+      // A colour the dropdown shows another way, such as [30, 136, 229], stays as it was.
       const same = old && "color" in old && !isSource(old.color) && ownColor(old.color) === color;
       return set(color === undefined ? undefined : { color: same ? old.color : color });
     }

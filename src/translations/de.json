@@ -101,7 +101,7 @@
   "editor.bg_url.helper": "Etwa /local/flur.jpg für eine Datei im Ordner www der Konfiguration von Home Assistant.",
   "editor.bg_camera": "Kamera",
   "editor.bg_color": "Farbe",
-  "editor.bg_color.helper": "Die Farben des Designs. Eine andere Farbe wie #1E88E5 gehört in den Code-Editor.",
+  "editor.bg_color.helper": "Die Farben des Designs, oder eine andere zum Eintippen, wie magenta oder #1E88E5.",
   "editor.bg_color_entity": "Entität",
   "editor.bg_color_entity.helper": "Leer: die Entität der Karte.",
   "editor.bg_color_attribute": "Attribut",

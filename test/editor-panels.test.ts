@@ -104,10 +104,27 @@ describe("the background through the form", () => {
     expect(
       viaForm(light, undefined, { background_choice: "color", bg_color: "deep-orange" }),
     ).toEqual({ background: { color: "deep-orange" } });
-    // A colour of one's own, as the dropdown shows it, is written as it was.
+    // A colour typed into the dropdown is written as it was typed.
     expect(viaForm(light, undefined, { background_choice: "color", bg_color: "#ff0000" })).toEqual({
-      background: { color: "#FF0000" },
+      background: { color: "#ff0000" },
     });
+    expect(
+      viaForm(light, undefined, { background_choice: "color", bg_color: " magenta " }),
+    ).toEqual({ background: { color: "magenta" } });
+    // Typed in, but no colour: the colour stays; without one, there is none.
+    const blue = { ...light, background: { color: "#1E88E5" } };
+    expect(viaForm(blue, undefined, { bg_color: "bluish" })).toEqual({
+      background: { color: "#1E88E5" },
+    });
+    expect(viaForm(light, undefined, { background_choice: "color", bg_color: "bluish" })).toEqual(
+      {},
+    );
+    expect(
+      viaForm({ ...light, background: { color: { attribute: "rgb_color" } } }, undefined, {
+        background_choice: "color",
+        bg_color: "bluish",
+      }),
+    ).toEqual({});
     expect(
       viaForm({ ...light, background: { color: "#1E88E5" } }, undefined, { bg_color: "teal" }),
     ).toEqual({ background: { color: "teal" } });

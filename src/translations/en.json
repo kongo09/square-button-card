@@ -101,7 +101,7 @@
   "editor.bg_url.helper": "Such as /local/hall.jpg for a file in the www folder of Home Assistant's configuration.",
   "editor.bg_camera": "Camera",
   "editor.bg_color": "Colour",
-  "editor.bg_color.helper": "The colours of the theme. Another colour, such as #1E88E5, goes in the code editor.",
+  "editor.bg_color.helper": "The colours of the theme, or type in another one, such as magenta or #1E88E5.",
   "editor.bg_color_entity": "Entity",
   "editor.bg_color_entity.helper": "Empty: the card's entity.",
   "editor.bg_color_attribute": "Attribute",

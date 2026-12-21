@@ -11,14 +11,37 @@ describe("parseColor", () => {
     [" #4af ", "#44AAFF"],
     [[30, 136, 229], "#1E88E5"],
     [[29.6, 136.2, 229], "#1E88E5"],
+    ["#F008", "#FF0000"],
+    // Any other colour CSS knows, as Chrome reads it.
+    ["magenta", "#FF00FF"],
+    [" RebeccaPurple ", "#663399"],
+    ["navy", "#000080"],
+    ["rgb(255 0 255 / 50%)", "#FF00FF"],
+    ["rgba(255, 0, 255, 0.5)", "#FF00FF"],
+    ["rgb(100%, 0%, 50%)", "#FF0080"],
+    ["hsl(300, 100%, 50%)", "#FF00FF"],
+    ["hsl(120deg 100% 25%)", "#008000"],
+    ["hsla(0.5turn, 50%, 40%, 0.8)", "#339999"],
+    ["hsl(210 60% 70%)", "#85B3E0"],
+    ["hsl(-60, 100%, 50%)", "#FF00FF"],
+    ["hsl(200grad 100% 50%)", "#00FFFF"],
+    ["hsl(3.14159265rad 100% 50%)", "#00FFFF"],
   ])("%j is %s", (value, hex) => {
     expect(parseColor(value)?.hex).toBe(hex);
   });
 
   it.each<[unknown, string]>([
     ["#042F5600", "transparent"],
-    ["navy", "a name Home Assistant does not offer"],
-    ["Cyan", "a name in capitals"],
+    ["bluish", "a name CSS does not know"],
+    ["transparent", "transparent"],
+    ["#F0F0", "transparent, in four digits"],
+    ["rgba(255, 0, 255, 0)", "transparent, as rgba()"],
+    ["hsl(300 100% 50% / 0%)", "transparent, as hsl()"],
+    ["rgb(1, 2)", "two channels"],
+    ["rgb(1, 2, 3, 4, 5)", "five numbers"],
+    ["rgb(a, b, c)", "no numbers"],
+    ["hsl(10%, 50%, 50%)", "a hue in percent"],
+    ["lab(50% 40 59)", "a colour function the card does not read"],
     ["constructor", "a name of the object"],
     ["#12345", "five digits"],
     [[30, 136], "two channels"],
@@ -48,10 +71,17 @@ describe("Home Assistant's named colours", () => {
     expect(paintOf("deep-purple")?.ink).toBe("light");
   });
 
+  it("come before CSS's colours of the same name, in any case, as on the tile card", () => {
+    expect(parseColor("red")?.hex).toBe("#F44336");
+    expect(parseColor(" Cyan ")?.css).toBe("var(--cyan-color, #00BCD4)");
+    // Any other colour fills the card as it is.
+    expect(paintOf("magenta")?.background).toBe("#FF00FF");
+  });
+
   it("all 25 of them, as the tile card offers them", () => {
-    expect(Object.keys(THEME_COLORS)).toHaveLength(25);
-    for (const name of Object.keys(THEME_COLORS)) {
-      expect(parseColor(name)?.css).toBe(`var(--${name}-color, ${THEME_COLORS[name] ?? ""})`);
+    expect(THEME_COLORS.size).toBe(25);
+    for (const [name, value] of THEME_COLORS) {
+      expect(parseColor(name)?.css).toBe(`var(--${name}-color, ${value})`);
     }
   });
 
@@ -62,6 +92,7 @@ describe("Home Assistant's named colours", () => {
     expect(paintOf("primary", theme({ primary: " #1A237E " }))?.ink).toBe("light");
     expect(paintOf("primary", theme({ primary: "rgb(26, 35, 126)" }))?.ink).toBe("light");
     expect(paintOf("primary", theme({ primary: "rgba(26 35 126 / 0.9)" }))?.ink).toBe("light");
+    expect(paintOf("primary", theme({ primary: "hsl(235 66% 30%)" }))?.ink).toBe("light");
     // Still the theme's colour that fills the card.
     expect(paintOf("primary", theme({ primary: "#1A237E" }))?.background).toBe(
       "var(--primary-color, #009AC7)",
@@ -69,7 +100,7 @@ describe("Home Assistant's named colours", () => {
   });
 
   it("a theme value that cannot be read: the default's ink", () => {
-    for (const value of ["", "hsl(230 66% 30%)", "var(--x)", "rgb(1, 2)"]) {
+    for (const value of ["", "lab(29% 39 -20)", "var(--x)", "rgb(1, 2)"]) {
       expect(paintOf("primary", () => value)?.ink).toBe("dark");
     }
     expect(paintOf("primary", () => undefined)?.ink).toBe("dark");

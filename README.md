@@ -470,7 +470,8 @@ picture, a spool's colour. `background` says what fills the card instead:
 | `picture: { attribute: entity_picture }`   | A picture whose address is in an attribute                       |
 | `camera: camera.porch`                     | A camera's live picture while it streams, else its still image   |
 | `color: cyan`                              | One of Home Assistant's named colours, as your theme has it      |
-| `color: "#1E88E5"`                         | A colour: `"#RRGGBB"`, `"#RGB"`, or `[r, g, b]`                  |
+| `color: magenta`                           | Another colour: a CSS name, `"#1E88E5"`, `rgb()` or `hsl()`      |
+| `color: [30, 136, 229]`                    | A colour as `[r, g, b]`                                          |
 | `color: ["#FFFFFF", "#F4EE2A"]`            | Several colours side by side                                     |
 | `color: { attribute: rgb_color }`          | A colour from Home Assistant, here a light's own                 |
 
@@ -484,7 +485,8 @@ The named colours are the ones the tile card offers: `primary`, `accent`, `red`,
 `purple`, `deep-purple`, `indigo`, `blue`, `light-blue`, `cyan`, `teal`, `green`,
 `light-green`, `lime`, `yellow`, `amber`, `orange`, `deep-orange`, `brown`, `light-grey`,
 `grey`, `dark-grey`, `blue-grey`, `black` and `white`. A theme may change them, and the card
-follows it.
+follows it. Where CSS knows a colour of the same name, such as `red`, Home Assistant's comes
+first, as on the tile card.
 
 A colour does not invert when the card is on: text, ring and icon are black or white,
 whichever reads better, as on a spool. While there is no colour to read, such as the
@@ -512,9 +514,9 @@ background:
 ```
 
 In the visual editor, the **Background** panel offers each of these: a named colour from
-a list, a value from Home Assistant as an entity, empty for the card's own, and an
-attribute. A colour such as `"#1E88E5"` goes in YAML; the list then shows it as a colour of
-your own. Several colours side by side open in YAML.
+a list, or another one typed into its search, such as `magenta` or `#1E88E5`; a value from
+Home Assistant as an entity, empty for the card's own, and an attribute. Several colours
+side by side open in YAML.
 
 ### Diagnostics
 

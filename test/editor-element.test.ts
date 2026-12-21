@@ -269,6 +269,25 @@ describe("editor element", () => {
     expect(names()).not.toContain("ring_attribute");
   });
 
+  it("shows the colour that stays when what was typed is none", async () => {
+    const editor = await mount(makeHass([SOFA_ON]), { background: { color: "magenta" } });
+    const configs: SquareButtonCardConfig[] = [];
+    // Home Assistant hands back no config that is the same as before.
+    editor.addEventListener("config-changed", (event) => {
+      configs.push((event as CustomEvent<{ config: SquareButtonCardConfig }>).detail.config);
+    });
+    const form = formOf(editor);
+    // A first change settles what the editor remembers, such as the background chosen.
+    form.dispatchEvent(new CustomEvent("value-changed", { detail: { value: form.data } }));
+    await editor.updateComplete;
+    // The colour dropdown shows what was typed into it.
+    form.data = { ...form.data, bg_color: "bluish" };
+    form.dispatchEvent(new CustomEvent("value-changed", { detail: { value: form.data } }));
+    await editor.updateComplete;
+    expect(configs.at(-1)?.background).toEqual({ color: "magenta" });
+    expect(formOf(editor).data.bg_color).toBe("magenta");
+  });
+
   it("refuses a config the form would damage, so Home Assistant shows YAML", () => {
     const editor = document.createElement(EDITOR_TAG);
     expect(() => {

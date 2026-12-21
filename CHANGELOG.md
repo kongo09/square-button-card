@@ -4,6 +4,15 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
+## Unreleased
+
+- Fixed: a colour typed into the editor's colour list, such as `magenta`, no longer
+  disappears. The card takes every colour CSS knows: its names, hex codes with 3, 4, 6 or
+  8 digits, `rgb()` and `hsl()`. Home Assistant's own names come first, as on the tile
+  card. Text that is no colour leaves the colour as it was.
+- Fixed: on a card filled with colour, a timer's countdown ring and its minutes are black
+  or white, whichever reads better, like a spool's ring and a ring of your own.
+
 ## 0.10.0
 
 - Added: `background: { color: cyan }` takes Home Assistant's named colours, the ones the

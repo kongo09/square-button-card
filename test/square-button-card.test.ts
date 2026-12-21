@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HOLD_MS } from "../src/gestures";
 import { STILL_REFRESH_MS } from "../src/cover";
 import { CARD_TAG, SquareButtonCard } from "../src/square-button-card";
-import { BUMP } from "../src/styles";
+import { BUMP, cardStyles } from "../src/styles";
 import type { HomeAssistant, SquareButtonCardConfig } from "../src/types";
 import {
   ALARM_FLAG,
@@ -605,6 +605,24 @@ describe("a timer", () => {
     expect(text(card, ".minutes")).toBe("4");
     // The animation keeps its start: the ring is not restarted.
     expect(q(card, "circle.left")?.getAttribute("style")).toContain("--sbc-delay: -270s");
+  });
+
+  it("on a card filled with colour, its ring and minutes are in the ink, as a spool's", async () => {
+    const card = await mount(
+      { entity: "timer.pause", background: { color: "teal" } },
+      makeHass([running("2026-12-20T12:05:30Z")]),
+    );
+    const box = haCard(card);
+    expect(box.classList.contains("painted")).toBe(true);
+    expect(box.dataset.ink).toBe("dark");
+    expect(q(card, "svg.ring circle.left.running")).not.toBeNull();
+    // Every ring on such a card, not only a level, and the timer's minutes.
+    const rules = cardStyles.cssText.replace(/\s+/g, " ");
+    expect(rules).toContain("ha-card.painted .ring .left { stroke: var(--sbc-ink); }");
+    expect(rules).toContain("ha-card.painted .ring .track { opacity: 0.3; }");
+    expect(rules).toContain(
+      "ha-card.painted .minutes, ha-card.painted .level-text { color: var(--sbc-ink); }",
+    );
   });
 
   it("starts the ring anew when the timer is restarted", async () => {

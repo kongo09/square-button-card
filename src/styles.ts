@@ -96,6 +96,7 @@ export const cardStyles = css`
   /* A gradient on which no ink reads everywhere: an outline in the other colour. */
   ha-card.painted.halo .label,
   ha-card.painted.halo .name,
+  ha-card.painted.halo .minutes,
   ha-card.painted.halo .level-text {
     text-shadow:
       0 0 2px var(--sbc-halo),
@@ -264,13 +265,14 @@ export const cardStyles = css`
   }
 
   /*
-   * A level, such as what is left of a spool: drawn as the timer's ring, still.
-   * On a card filled with colour in its ink, with a stronger track to read on colour.
+   * A level, such as what is left of a spool, is drawn as the timer's ring, still.
+   * On a card filled with colour, every ring is in its ink, a spool's, one of
+   * one's own or a timer's, with a stronger track to read on colour.
    */
-  ha-card.painted .ring.level .track {
+  ha-card.painted .ring .track {
     opacity: 0.3;
   }
-  ha-card.painted .ring.level .left {
+  ha-card.painted .ring .left {
     stroke: var(--sbc-ink);
   }
 
@@ -301,6 +303,7 @@ export const cardStyles = css`
     color: var(--primary-text-color);
   }
 
+  ha-card.painted .minutes,
   ha-card.painted .level-text {
     color: var(--sbc-ink);
   }
