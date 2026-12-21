@@ -96,7 +96,7 @@ export const cardStyles = css`
   /* A gradient on which no ink reads everywhere: an outline in the other colour. */
   ha-card.filament.halo .label,
   ha-card.filament.halo .name,
-  ha-card.filament.halo .percent {
+  ha-card.filament.halo .level-text {
     text-shadow:
       0 0 2px var(--sbc-halo),
       0 0 4px var(--sbc-halo);
@@ -256,11 +256,14 @@ export const cardStyles = css`
     opacity: 0.5;
   }
 
-  /* What is left of a spool, in the ink; the track stronger than a timer's, to read on colour. */
-  .ring.remain .track {
+  /*
+   * A level, such as what is left of a spool: drawn as the timer's ring, still.
+   * On a filament's colour in its ink, with a stronger track to read on colour.
+   */
+  ha-card.filament .ring.level .track {
     opacity: 0.3;
   }
-  .ring.remain .left {
+  ha-card.filament .ring.level .left {
     stroke: var(--sbc-ink);
   }
 
@@ -274,7 +277,7 @@ export const cardStyles = css`
   }
 
   .minutes,
-  .percent {
+  .level-text {
     position: absolute;
     inset: 0;
     display: flex;
@@ -286,11 +289,12 @@ export const cardStyles = css`
     line-height: 1;
   }
 
-  ha-card.alarm .minutes {
+  ha-card.alarm .minutes,
+  ha-card.alarm .level-text {
     color: var(--primary-text-color);
   }
 
-  .percent {
+  ha-card.filament .level-text {
     color: var(--sbc-ink);
   }
 
@@ -393,13 +397,13 @@ export const cardStyles = css`
     opacity: 0.38;
   }
 
-  /* The spool the printer feeds from now: its ring, or its icon, blinks slowly. */
-  ha-card.filament.in-use .ring.remain,
-  ha-card.filament.in-use .icon {
-    animation: in-use 2.4s ease-in-out infinite;
+  /* The blink option, or the spool the printer feeds from now: the ring or the icon blinks slowly. */
+  .ring.blink,
+  .icon.blink {
+    animation: blink 2.4s ease-in-out infinite;
   }
 
-  @keyframes in-use {
+  @keyframes blink {
     50% {
       opacity: 0.25;
     }
@@ -407,8 +411,8 @@ export const cardStyles = css`
 
   @media (prefers-reduced-motion: reduce) {
     .icon.spin,
-    ha-card.filament.in-use .ring.remain,
-    ha-card.filament.in-use .icon {
+    .ring.blink,
+    .icon.blink {
       animation: none;
     }
   }

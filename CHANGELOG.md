@@ -4,6 +4,16 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
+## Unreleased
+
+- Added: `name` and `label` can take a value from Home Assistant, such as
+  `{ attribute: filament_name }` of the card's entity or `{ entity: sensor.x }`.
+- Added: `ring` draws a ring in place of the icon from a value and a maximum, each a number
+  or a value from Home Assistant: a battery, a tank, a spool from another integration.
+- Added: `blink` makes the icon or the ring blink slowly while its conditions hold.
+- These three are YAML only for now. A card whose name or label comes from Home Assistant
+  opens in YAML in the card editor.
+
 ## 0.5.2
 
 - Changed: the editor's help for **Picture over the whole card** names the Bambu Lab

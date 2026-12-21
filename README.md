@@ -151,7 +151,9 @@ has its ring blink slowly, or its icon when the ring is not there. With reduced 
 in the system, it stays still; a screen reader hears "in use".
 
 The card knows such a sensor by its attributes: a `color`, a `remain` and the id of a tray
-or a filament. Switch off **Picture over the whole card** for the usual sensor card.
+or a filament. Switch off **Picture over the whole card** for the usual sensor card. Your own
+`name`, `label`, `ring` and `blink` come before what the card takes from the spool, see
+[Texts and rings from Home Assistant](#texts-and-rings-from-home-assistant).
 
 ### From the keyboard
 
@@ -211,8 +213,8 @@ rows there, it fills that height instead.
 
 ![The card's settings in Home Assistant, with the Display, Interactions and conditions sections open, and a preview of the card](https://raw.githubusercontent.com/kongo09/square-button-card/main/docs/images/editor.png)
 
-Every option below can be set in this form. You never have to write YAML, but you can: the
-names in the tables are the YAML names.
+Every option below can be set in this form, apart from those marked **YAML only**. For the
+rest you never have to write YAML, but you can: the names in the tables are the YAML names.
 
 ## Options
 
@@ -221,14 +223,14 @@ names in the tables are the YAML names.
 | Option | In the form | What it does | If you leave it empty |
 |---|---|---|---|
 | `entity` | Entity | What the card shows and switches. | A card without an entity: set its name, icon and tap action yourself. |
-| `name` | Name | The name at the bottom. | The entity's name |
+| `name` | Name | The name at the bottom: text, or a value from Home Assistant (YAML only), see [Texts and rings from Home Assistant](#texts-and-rings-from-home-assistant). | The entity's name |
 | `icon` | Icon | The icon at the top. | The entity's icon |
 
 ### Display
 
 | Option | In the form | What it does | If you leave it empty |
 |---|---|---|---|
-| `label` | Label | The small line above the name. `label: ""` keeps it empty. | For a light what `info` says, for a person their name |
+| `label` | Label | The small line above the name: text, or a value from Home Assistant (YAML only). `label: ""` keeps it empty. | For a light what `info` says, for a person their name |
 | `info` | Line above the name | Lights only. `brightness`: the brightness as Home Assistant reports it. `count`: how many lights of a light group are on, such as "3 of 12". `none`: nothing. | `brightness` |
 | `variant` | Style | `default`: inverted when on. `alarm`: red when on, for alarm flags. `neutral`: never inverted, for scenes, scripts and links. `icon`: never inverted, the icon turns the accent colour when on. | `default` |
 | `show_state` | Show the state instead of the name | The name line shows the state, such as "Cleaning". | Off |
@@ -330,6 +332,8 @@ card that has a `disabled` key.
 |---|---|---|
 | `icons` | Icons: the first entry that holds sets the icon | A list of an icon with conditions. The first entry whose conditions hold sets the icon; if none holds, `icon` counts. |
 | `icon_spin` | Spinning icon: the first entry that holds sets the time per turn | A list of a time with conditions. The icon turns while an entry holds, one turn per that time: `2s`, `500ms` or a number of seconds. |
+| `ring` | YAML only | A ring in place of the icon, filled as far as a value is of a maximum, see [Texts and rings from Home Assistant](#texts-and-rings-from-home-assistant). |
+| `blink` | YAML only | A list of conditions. The icon, or the ring, blinks slowly while all of them hold. |
 
 The colour of the icon follows the card, as [What the card does](#what-the-card-does)
 describes: the accent colour when on, else grey, or blue for a button, a scene or a script.
@@ -377,6 +381,70 @@ icon_spin:
     state: [speed_3, turbo]
     duration: 0.5s
 ```
+
+### Texts and rings from Home Assistant
+
+A name, a label and a ring can take their values from Home Assistant instead of having
+them written out:
+
+| You write                                  | The value                                   |
+| ------------------------------------------ | ------------------------------------------- |
+| `{ attribute: filament_name }`             | That attribute of the card's entity         |
+| `{ entity: sensor.outside_temperature }`   | The state of another entity                 |
+| `{ entity: sensor.x, attribute: battery }` | That attribute of another entity            |
+
+Home Assistant formats a text in your language and units, such as "15.6 °C". A value that
+is not there leaves the line empty.
+
+`ring` draws a ring in place of the icon, like the timer's, and keeps it still:
+
+| Key     | What it does                                                                         | If you leave it empty |
+| ------- | ------------------------------------------------------------------------------------ | --------------------- |
+| `value` | How far the ring is filled: a number, or a value from Home Assistant.                | Required              |
+| `max`   | The value of a full ring: a number, or a value from Home Assistant.                  | 100                   |
+| `text`  | What the middle shows: `value`, `percent` of the maximum, or `none`.                 | `value`               |
+
+While the value or the maximum is not a number, the card shows its icon instead. The ring
+takes the accent colour, as the timer's does.
+
+`blink` takes conditions, as `active` does: while all of them hold, the icon or the ring
+fades slowly in and out. It stays still for people who ask their device for less motion.
+
+A spool from [Spoolman](https://github.com/Donkie/Spoolman), whose attributes differ from
+Bambu Lab's: its name and material, and what is left of its weight:
+
+```yaml
+type: custom:square-button-card
+entity: sensor.spoolman_spool_3
+name:
+  attribute: filament_name
+label:
+  attribute: material
+ring:
+  value:
+    attribute: remaining_weight
+  max:
+    attribute: initial_weight
+  text: percent
+```
+
+A phone's battery, blinking while it charges:
+
+```yaml
+type: custom:square-button-card
+entity: sensor.phone_battery
+name: Phone
+ring:
+  value:
+    entity: sensor.phone_battery
+blink:
+  - entity: binary_sensor.phone_charging
+    state: "on"
+```
+
+The visual editor does not show these yet. A card whose name or label comes from Home
+Assistant opens in YAML; `ring` and `blink` stay as they are while you change other options
+in the form.
 
 ### Diagnostics
 

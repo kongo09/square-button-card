@@ -130,6 +130,18 @@ describe("fromFormData", () => {
     ).toEqual({ entity: "light.a", show_picture: false });
   });
 
+  it("keeps a ring and blinking, which the form does not show yet", () => {
+    const ring = { value: { attribute: "level" }, max: 50 };
+    const blink = [{ state: "on" }];
+    const config = card({ entity: "sensor.tank", ring, blink });
+    expect(fromFormData(toFormData(config), config)).toEqual({
+      type: "custom:square-button-card",
+      entity: "sensor.tank",
+      ring,
+      blink,
+    });
+  });
+
   it("keeps the picture switch for a spool of filament, which is a sensor", () => {
     const spool = formContext(SPOOL.entity_id, SPOOL);
     expect(
@@ -261,6 +273,18 @@ describe("assertConfig", () => {
     expect(() => {
       assertConfig({ entity: "light.a", active: [{ condition: "numeric_state", above: 3 }] });
     }).toThrow('Entry 1 of "active": only state conditions are supported.');
+  });
+
+  it("hands a text from Home Assistant over to YAML; a ring and blinking pass", () => {
+    expect(() => {
+      assertConfig({ entity: "sensor.a", label: { attribute: "type" } });
+    }).toThrow('"label" comes from Home Assistant.');
+    expect(() => {
+      assertConfig({ entity: "sensor.a", name: { entity: "sensor.b" } });
+    }).toThrow('"name" comes from Home Assistant.');
+    expect(() => {
+      assertConfig({ entity: "sensor.a", ring: { value: 3 }, blink: [{ state: "on" }] });
+    }).not.toThrow();
   });
 
   it("accepts an entry the form shows half filled in: the preview names what is missing", () => {

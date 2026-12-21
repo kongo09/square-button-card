@@ -12,10 +12,13 @@ export interface ConfigProblem {
 export const VARIANTS = ["default", "alarm", "neutral", "icon"] as const;
 export const LIGHT_INFOS = ["brightness", "count", "none"] as const;
 export const GESTURES: readonly Gesture[] = ["tap", "hold", "double_tap"];
-export const CONDITION_LISTS = ["active", "disabled_when"] as const;
+export const CONDITION_LISTS = ["active", "disabled_when", "blink"] as const;
+export const RING_TEXTS = ["value", "percent", "none"] as const;
 
 const BOOLEANS = ["show_state", "timer_ring", "show_picture", "debug", "blank"] as const;
-const TEXTS = ["entity", "name", "icon", "label"] as const;
+const TEXTS = ["entity", "icon"] as const;
+/** Options that take a text, or one from Home Assistant. */
+const TEXT_SOURCES = ["name", "label"] as const;
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -24,6 +27,35 @@ const isValue = (value: unknown): boolean => ["string", "number", "boolean"].inc
 
 const isValueOrList = (value: unknown): boolean =>
   isValue(value) || (Array.isArray(value) && value.length > 0 && value.every(isValue));
+
+/**
+ * Whether a value is a source: `{ attribute }`, `{ entity }` or both, as text,
+ * and nothing else.
+ */
+export function isSource(value: unknown): boolean {
+  if (!isObject(value)) return false;
+  const keys = Object.keys(value);
+  return (
+    keys.length > 0 &&
+    keys.every((key) => key === "entity" || key === "attribute") &&
+    keys.every((key) => typeof value[key] === "string" && value[key] !== "")
+  );
+}
+
+function ringProblem(ring: unknown): ConfigProblem | undefined {
+  if (!isObject(ring)) return { key: "error.ring", values: {} };
+  for (const option of ["value", "max"] as const) {
+    const value = ring[option];
+    if (option === "max" && value === undefined) continue;
+    if (!(typeof value === "number" || isSource(value))) {
+      return { key: "error.number_source", values: { option: `ring.${option}` } };
+    }
+  }
+  if (ring.text !== undefined && !(RING_TEXTS as readonly unknown[]).includes(ring.text)) {
+    return { key: "error.ring_text", values: { values: RING_TEXTS.join(", ") } };
+  }
+  return undefined;
+}
 
 /** "12s", "0.5s", "500ms" or a number of seconds, in seconds; undefined when invalid. */
 export function parseSeconds(value: unknown): number | undefined {
@@ -91,6 +123,16 @@ export function configProblem(config: unknown, complete = true): ConfigProblem |
     if (config[option] !== undefined && typeof config[option] !== "string") {
       return { key: "error.text", values: { option } };
     }
+  }
+  for (const option of TEXT_SOURCES) {
+    const value = config[option];
+    if (value !== undefined && typeof value !== "string" && !isSource(value)) {
+      return { key: "error.text_source", values: { option } };
+    }
+  }
+  if (config.ring !== undefined) {
+    const problem = ringProblem(config.ring);
+    if (problem) return problem;
   }
   if (typeof config.entity === "string" && config.entity !== "" && !config.entity.includes(".")) {
     return { key: "error.entity", values: { entity: config.entity } };

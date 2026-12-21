@@ -241,6 +241,12 @@ export function fromFormData(
 export function assertConfig(config: Record<string, unknown>): void {
   const problem = configProblem(config, false);
   if (problem) throw new Error(localize(problem.key, pageLanguage(), problem.values));
+  // The form's text fields would turn a text from Home Assistant into "[object Object]".
+  for (const option of ["name", "label"]) {
+    if (typeof config[option] === "object" && config[option] !== null) {
+      throw new Error(localize("error.yaml_only", pageLanguage(), { option }));
+    }
+  }
 }
 
 const text = (label: string) => ({ label, selector: { text: {} } });

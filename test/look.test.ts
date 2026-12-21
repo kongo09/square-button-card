@@ -230,6 +230,67 @@ describe("icon variant: only the icon shows on", () => {
   });
 });
 
+describe("texts and a ring from Home Assistant", () => {
+  const TANK = entity("sensor.rain_tank", "640", {
+    friendly_name: "Rain tank",
+    capacity: 1000,
+    location: "Garden",
+  });
+  const tankHass = makeHass([TANK, SOFA_ON, SPOOL]);
+  const id = TANK.entity_id;
+
+  it("name and label from attributes or other entities", () => {
+    expect(
+      look(
+        { entity: id, name: { attribute: "location" }, label: { entity: "light.sofa" } },
+        tankHass,
+      ),
+    ).toMatchObject({ name: "Garden", label: "On" });
+  });
+
+  it("a ring of the state in the capacity, in place of the icon", () => {
+    expect(
+      look(
+        { entity: id, ring: { value: { entity: id }, max: { attribute: "capacity" } } },
+        tankHass,
+      ),
+    ).toMatchObject({ ring: { fraction: 0.64, text: "640" }, blink: false });
+  });
+
+  it("no number: no ring, the icon stays", () => {
+    expect(
+      look({ entity: id, ring: { value: { attribute: "location" } } }, tankHass).ring,
+    ).toBeUndefined();
+  });
+
+  it("blinks while its conditions hold", () => {
+    expect(
+      look({ entity: id, blink: [{ entity: "light.sofa", state: "on" }] }, tankHass).blink,
+    ).toBe(true);
+    expect(
+      look({ entity: id, blink: [{ entity: "light.sofa", state: "off" }] }, tankHass).blink,
+    ).toBe(false);
+    expect(look({ entity: id, blink: [] }, tankHass).blink).toBe(false);
+  });
+
+  it("on a spool, a ring and blinking of its own win over what is left and in use", () => {
+    const feeding = entity(SPOOL.entity_id, SPOOL.state, { ...SPOOL.attributes, active: true });
+    const own = look(
+      {
+        entity: SPOOL.entity_id,
+        ring: { value: { attribute: "remain" }, max: 200 },
+        blink: [{ entity: "light.sofa", state: "off" }],
+      },
+      makeHass([feeding, SOFA_ON]),
+    );
+    expect(own).toMatchObject({ ring: { fraction: 0.34, text: "68" }, blink: false });
+    expect(look({ entity: SPOOL.entity_id }, makeHass([feeding]))).toMatchObject({
+      ring: { fraction: 0.68, text: "68" },
+      blink: true,
+    });
+  });
+});
+
 describe("a spool of filament", () => {
   const spoolHass = makeHass([SPOOL, SOFA_ON]);
   const id = SPOOL.entity_id;

@@ -5,7 +5,6 @@ import { actionFor, hasAction, mayRun, POPUP_ACTION } from "./actions";
 import { configProblem, GESTURES } from "./config";
 import { msToNextStill, type Cover } from "./cover";
 import { debugText } from "./debug";
-import { formatPercent } from "./format";
 import { EDITOR_TAG, loadForm } from "./editor-element";
 import { Gestures } from "./gestures";
 import { GRID_OPTIONS, hasFixedRows } from "./grid";
@@ -15,6 +14,7 @@ import { entitySuggestion, stubConfig } from "./picker";
 import "./popup";
 import { BUMP, cardStyles } from "./styles";
 import { fractionLeft, minutesText, msToNextMinute, type TimerView } from "./timer";
+import type { RingView } from "./values";
 import type {
   ActionConfig,
   Gesture,
@@ -260,9 +260,10 @@ export class SquareButtonCard extends LitElement {
   }
 
   /** The part of a spool left: a ring like the timer's, with the percent in the middle. */
-  private _renderRemain(remain: number) {
+  private _renderLevel(ring: RingView, blink: boolean) {
+    const offset = Number((100 * (1 - ring.fraction)).toFixed(2));
     return html`
-      <svg class="ring remain" viewBox="0 0 100 100" aria-hidden="true">
+      <svg class="ring level ${blink ? "blink" : ""}" viewBox="0 0 100 100" aria-hidden="true">
         <circle class="track" cx="50" cy="50" r="44" />
         <circle
           class="left"
@@ -270,16 +271,20 @@ export class SquareButtonCard extends LitElement {
           cy="50"
           r="44"
           pathLength="100"
-          style=${`stroke-dashoffset: ${String(100 - remain)}`}
+          style=${`stroke-dashoffset: ${String(offset)}`}
         />
       </svg>
-      <div class="percent" aria-hidden="true">${remain}</div>
+      ${
+        ring.text === undefined
+          ? nothing
+          : html`<div class="level-text" aria-hidden="true">${ring.text}</div>`
+      }
     `;
   }
 
   private _renderIcon(look: Look) {
     if (look.timer) return this._renderRing(look, look.timer);
-    if (look.filament?.remain !== undefined) return this._renderRemain(look.filament.remain);
+    if (look.ring) return this._renderLevel(look.ring, look.blink);
     const spin = look.spinS === undefined ? "" : `--sbc-spin: ${String(look.spinS)}s`;
     let content;
     if (look.picture) {
@@ -290,7 +295,11 @@ export class SquareButtonCard extends LitElement {
       content = html`<ha-icon .icon=${look.icon}></ha-icon>`;
     }
     return html`
-      <div class="icon ${spin ? "spin" : ""}" data-colors=${look.colors} style=${spin}>
+      <div
+        class="icon ${spin ? "spin" : ""} ${look.blink ? "blink" : ""}"
+        data-colors=${look.colors}
+        style=${spin}
+      >
         ${content}
       </div>
     `;
@@ -373,15 +382,12 @@ export class SquareButtonCard extends LitElement {
       cover ? "covered" : "",
       filament ? "filament" : "",
       filament?.halo ? "halo" : "",
-      filament?.inUse ? "in-use" : "",
       look.disabled ? "disabled" : "",
       look.unavailable ? "unavailable" : "",
       interactive ? "" : "blocked",
     ].join(" ");
-    const remain =
-      filament?.remain === undefined ? "" : formatPercent(filament.remain, this.hass?.language);
     const inUse = filament?.inUse ? localize("card.filament_in_use", this.hass?.language) : "";
-    const ariaLabel = [look.label, look.name, remain, inUse].filter(Boolean).join(", ");
+    const ariaLabel = [look.label, look.name, look.ring?.spoken, inUse].filter(Boolean).join(", ");
 
     return html`
       <ha-card
@@ -417,7 +423,11 @@ export class SquareButtonCard extends LitElement {
           ? html`<square-button-card-popup
               .hass=${this.hass}
               .entityId=${look.entityId}
-              .name=${this._config?.name ?? look.stateObj?.attributes.friendly_name ?? ""}
+              .name=${
+                typeof this._config?.name === "string"
+                  ? this._config.name
+                  : (look.stateObj?.attributes.friendly_name ?? "")
+              }
               open
               @closed=${() => {
                 this._popupOpen = false;

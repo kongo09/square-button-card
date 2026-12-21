@@ -160,6 +160,18 @@ describe("debugText", () => {
     expect(debugText("1", spools, slot2, computeLook(spools, slot2, NOW))).toContain(
       "filament: #042F56, light ink, left unknown, in use",
     );
+    const level = card({
+      entity: SPOOL.entity_id,
+      ring: { value: { attribute: "remain" }, text: "none" },
+      blink: [{ attribute: "active", state: false }],
+    });
+    const levelText = debugText("1", spools, level, computeLook(spools, level, NOW));
+    expect(levelText).toContain("ring: 68 % full, text none, blinking");
+    expect(levelText).toContain("blink[1]:");
+    const broken = card({ entity: SPOOL.entity_id, ring: { value: { attribute: "name" } } });
+    expect(debugText("1", spools, broken, computeLook(spools, broken, NOW))).toContain(
+      "ring: no number in value or max, icon shown",
+    );
     const noEntity = card({ active: [{ state: "on" }] });
     expect(
       debugText("1", withPicture, noEntity, computeLook(withPicture, noEntity, NOW)),

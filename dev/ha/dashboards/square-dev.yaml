@@ -304,6 +304,52 @@ views:
             entity: sensor.workshop_ams_slot_6
           - type: custom:square-button-card
             entity: sensor.workshop_ams_slot_7
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Rings and texts from Home Assistant
+          - type: custom:square-button-card
+            entity: sensor.outside_temperature_battery
+            name: Battery
+            ring:
+              value:
+                entity: sensor.outside_temperature_battery
+          - type: custom:square-button-card
+            entity: sensor.power_consumption
+            name: Power
+            ring:
+              value:
+                entity: sensor.power_consumption
+              max: 500
+          - type: custom:square-button-card
+            entity: light.bed_light
+            name: Bed
+            label:
+              entity: sensor.outside_temperature
+          - type: custom:square-button-card
+            entity: sensor.spoolman_spool_3
+            name:
+              attribute: filament_name
+            label:
+              attribute: material
+            ring:
+              value:
+                attribute: remaining_weight
+              max:
+                attribute: initial_weight
+              text: percent
+          - type: custom:square-button-card
+            entity: input_boolean.guest_mode
+            name: Guests
+            blink:
+              - state: "on"
+          - type: custom:square-button-card
+            entity: sensor.thermostat
+            name: Not a number
+            ring:
+              value:
+                entity: sensor.thermostat
   - title: Four columns
     path: columns
     type: sections

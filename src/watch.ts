@@ -3,6 +3,7 @@
 import { entitiesOf } from "./conditions";
 import { groupMembers } from "./domain";
 import type { HomeAssistant, SquareButtonCardConfig } from "./types";
+import { sourceEntities } from "./values";
 
 export function watchedEntities(config: SquareButtonCardConfig): string[] {
   // A blank card shows nothing, whatever the states.
@@ -14,6 +15,8 @@ export function watchedEntities(config: SquareButtonCardConfig): string[] {
     ...entitiesOf(config.disabled_when, entity),
     ...entitiesOf(config.icons, entity),
     ...entitiesOf(config.icon_spin, entity),
+    ...entitiesOf(config.blink, entity),
+    ...sourceEntities(config, entity),
   ];
   return [...new Set(ids)];
 }

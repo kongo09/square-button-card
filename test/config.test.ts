@@ -26,6 +26,16 @@ describe("configProblem", () => {
         icon_spin: [{ attribute: "preset_mode", state: "turbo", duration: "0.5s" }],
       },
     ],
+    [
+      {
+        entity: "sensor.spool",
+        name: { attribute: "filament_name" },
+        label: { entity: "sensor.printer", attribute: "type" },
+        ring: { value: { attribute: "remaining_weight" }, max: 1000, text: "percent" },
+        blink: [{ attribute: "active", state: true }],
+      },
+    ],
+    [{ ring: { value: 3 } }],
   ])("accepts %o", (config) => {
     expect(configProblem({ ...base, ...config })).toBeUndefined();
   });
@@ -33,7 +43,18 @@ describe("configProblem", () => {
   it.each([
     [null, "error.config"],
     [[], "error.config"],
-    [{ name: 3 }, "error.text"],
+    [{ name: 3 }, "error.text_source"],
+    [{ icon: 3 }, "error.text"],
+    [{ name: {} }, "error.text_source"],
+    [{ label: { attribute: "" } }, "error.text_source"],
+    [{ label: { attribute: 3 } }, "error.text_source"],
+    [{ name: { attribute: "a", state: "b" } }, "error.text_source"],
+    [{ ring: 50 }, "error.ring"],
+    [{ ring: {} }, "error.number_source"],
+    [{ ring: { value: "50" } }, "error.number_source"],
+    [{ ring: { value: 5, max: "x" } }, "error.number_source"],
+    [{ ring: { value: 5, text: "both" } }, "error.ring_text"],
+    [{ blink: "yes" }, "error.list"],
     [{ entity: "sofa" }, "error.entity"],
     [{ debug: "yes" }, "error.boolean"],
     [{ blank: "yes" }, "error.boolean"],

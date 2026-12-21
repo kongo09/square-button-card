@@ -17,6 +17,7 @@ import {
 import { formatPercent } from "./format";
 import { localize } from "./localize";
 import { timerView, type TimerView } from "./timer";
+import { percentRing, ringOf, textOf, type RingView } from "./values";
 import type { HassEntity, HomeAssistant, SquareButtonCardConfig } from "./types";
 
 /**
@@ -61,6 +62,10 @@ export interface Look {
   cover?: Cover;
   /** A spool of filament: its colour fills the card, the part left is a ring. */
   filament?: Filament;
+  /** The ring in place of the icon: `ring:`, else what is left of a spool. */
+  ring?: RingView;
+  /** The icon, or the ring, blinks slowly: `blink:`, else a spool in use. */
+  blink: boolean;
   /**
    * The dark shade at the foot of a cover, under the text: only when the card
    * has a name or a label to read.
@@ -200,7 +205,8 @@ export function computeLook(
   const friendly = stateObj?.attributes.friendly_name ?? entityId ?? "";
   const stateText = stateObj ? hass.formatEntityState(stateObj) : "";
   // A filament is named after its colour, under its kind: "PLA Matte", "Dark Blue".
-  let name = config.name ?? filament?.colorName ?? friendly;
+  const ownName = config.name === undefined ? undefined : textOf(hass, config.name, entityId);
+  let name = ownName ?? filament?.colorName ?? friendly;
   let label = filament?.kind ?? "";
   if (kind === "presence") {
     label = name;
@@ -210,13 +216,22 @@ export function computeLook(
   }
   const info = lightInfo(hass, config, stateObj);
   if (info !== undefined) label = info;
-  if (config.label !== undefined) label = config.label;
+  if (config.label !== undefined) label = textOf(hass, config.label, entityId);
   name = trimmedOrEmpty(name);
   label = trimmedOrEmpty(label);
   const cover = withActive(coverOf(config, stateObj, nowMs), config, active);
 
   const timer =
     kind === "timer" && config.timer_ring !== false ? timerView(stateObj, nowMs) : undefined;
+  const ring = config.ring
+    ? ringOf(hass, config.ring, entityId)
+    : filament?.remain === undefined
+      ? undefined
+      : percentRing(filament.remain, hass.language);
+  const blink =
+    config.blink && config.blink.length > 0
+      ? allMatch(hass, config.blink, entityId)
+      : filament?.inUse === true;
 
   return {
     kind,
@@ -235,6 +250,8 @@ export function computeLook(
     timer,
     cover,
     filament,
+    ring,
+    blink,
     shade: cover !== undefined && (name !== "" || label !== ""),
     name,
     label,

@@ -15,6 +15,8 @@ export interface HassEntity {
 export interface HomeAssistant {
   states: Record<string, HassEntity | undefined>;
   formatEntityState(stateObj: HassEntity, state?: string): string;
+  /** An attribute's value as Home Assistant shows it, in the user's language and units. */
+  formatEntityAttributeValue?(stateObj: HassEntity, attribute: string, value?: unknown): string;
   config?: { version?: string };
   /** The user's language, e.g. "de". */
   language?: string;
@@ -53,6 +55,33 @@ export interface Condition {
   state_not?: Value | Value[];
 }
 
+/**
+ * A value from Home Assistant: an attribute of the card's entity, or the state
+ * or an attribute of another entity.
+ */
+export interface ValueSource {
+  entity?: string;
+  attribute?: string;
+}
+
+/** A fixed text, or one from Home Assistant. */
+export type TextSource = string | ValueSource;
+
+/** A fixed number, or one from Home Assistant. */
+export type NumberSource = number | ValueSource;
+
+/** What the middle of a ring shows: the value, its percent of the maximum, or nothing. */
+export type RingText = "value" | "percent" | "none";
+
+/** A ring in place of the icon, filled as far as `value` is of `max`. */
+export interface RingConfig {
+  value: NumberSource;
+  /** Default 100. */
+  max?: NumberSource;
+  /** Default "value". */
+  text?: RingText;
+}
+
 /** An icon to show while its condition holds. */
 export interface IconRule extends Condition {
   icon: string;
@@ -76,10 +105,10 @@ export type LightInfo = "brightness" | "count" | "none";
 export interface SquareButtonCardConfig {
   type: string;
   entity?: string;
-  name?: string;
+  name?: TextSource;
   icon?: string;
-  /** Fixed text for the label line; "" leaves it empty. */
-  label?: string;
+  /** Text for the label line; "" leaves it empty. */
+  label?: TextSource;
   variant?: Variant;
   /** When the card counts as on. Without it, by the entity's state. */
   active?: Condition[];
@@ -87,6 +116,10 @@ export interface SquareButtonCardConfig {
   disabled_when?: Condition[];
   icons?: IconRule[];
   icon_spin?: SpinRule[];
+  /** The ring in place of the icon. */
+  ring?: RingConfig;
+  /** The icon, or the ring, blinks slowly while all of these hold. */
+  blink?: Condition[];
   /** Show the state in the name line instead of the name. */
   show_state?: boolean;
   /** A timer's countdown ring in place of the icon. Default on. */

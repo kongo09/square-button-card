@@ -91,9 +91,20 @@ describe("watchedEntities", () => {
           disabled_when: [{ state: "off" }],
           icons: [{ entity: "humidifier.a", state: "x", icon: "mdi:a" }],
           icon_spin: [{ entity: "sensor.speed", state: "1", duration: 2 }],
+          blink: [{ entity: "binary_sensor.alarm", state: "on" }],
+          name: { entity: "sensor.name" },
+          ring: { value: { attribute: "level" }, max: { entity: "sensor.max" } },
         }),
       ),
-    ).toEqual(["fan.a", "media_player.tv", "humidifier.a", "sensor.speed"]);
+    ).toEqual([
+      "fan.a",
+      "media_player.tv",
+      "humidifier.a",
+      "sensor.speed",
+      "binary_sensor.alarm",
+      "sensor.name",
+      "sensor.max",
+    ]);
   });
 
   it("is empty without entity", () => {

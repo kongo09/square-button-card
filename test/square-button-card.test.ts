@@ -679,6 +679,48 @@ describe("the icon variant", () => {
   });
 });
 
+describe("a ring and blinking of the card's own", () => {
+  const BATTERY = entity("sensor.phone_battery", "42", { friendly_name: "Phone" });
+
+  it("a battery as a ring, with its level in the middle and for a screen reader", async () => {
+    const card = await mount(
+      { entity: BATTERY.entity_id, ring: { value: { entity: BATTERY.entity_id } } },
+      makeHass([BATTERY]),
+    );
+    expect(q(card, ".icon-cell .ring.level .left")?.getAttribute("style")).toBe(
+      "stroke-dashoffset: 58",
+    );
+    expect(text(card, ".level-text")).toBe("42");
+    expect(haCard(card).getAttribute("aria-label")).toBe("Phone, 42");
+    expect(haCard(card).classList.contains("filament")).toBe(false);
+  });
+
+  it("a ring without text", async () => {
+    const card = await mount(
+      { entity: BATTERY.entity_id, ring: { value: { entity: BATTERY.entity_id }, text: "none" } },
+      makeHass([BATTERY]),
+    );
+    expect(q(card, ".level-text")).toBeNull();
+    expect(haCard(card).getAttribute("aria-label")).toBe("Phone, 42%");
+  });
+
+  it("the icon blinks while the conditions hold", async () => {
+    const card = await mount(
+      { entity: BATTERY.entity_id, blink: [{ state: "42" }] },
+      makeHass([BATTERY]),
+    );
+    expect(q(card, ".icon-cell .icon.blink")).not.toBeNull();
+  });
+
+  it("the popup takes the entity's name when the card's name comes from Home Assistant", async () => {
+    const card = await mount(
+      { entity: "light.sofa", name: { attribute: "friendly_name" } },
+      makeHass([SOFA_ON]),
+    );
+    expect(text(card, ".name")).toBe("Sofa");
+  });
+});
+
 describe("a spool of filament", () => {
   it("fills the card with its colour, and shows the part left as a ring", async () => {
     const card = await mount({ entity: SPOOL.entity_id }, makeHass([SPOOL]));
@@ -686,22 +728,22 @@ describe("a spool of filament", () => {
     expect(box.classList.contains("filament")).toBe(true);
     expect(box.dataset.ink).toBe("light");
     expect(box.getAttribute("style")).toBe("--sbc-filament: #042F56");
-    expect(q(card, ".icon-cell .ring.remain .left")?.getAttribute("style")).toBe(
+    expect(q(card, ".icon-cell .ring.level .left")?.getAttribute("style")).toBe(
       "stroke-dashoffset: 32",
     );
-    expect(text(card, ".percent")).toBe("68");
+    expect(text(card, ".level-text")).toBe("68");
     expect(text(card, ".label")).toBe("PLA Matte");
     expect(text(card, ".name")).toBe("Dark Blue");
     expect(box.getAttribute("aria-label")).toBe("PLA Matte, Dark Blue, 68%");
     expect(box.classList.contains("halo")).toBe(false);
-    expect(box.classList.contains("in-use")).toBe(false);
+    expect(q(card, ".ring.blink")).toBeNull();
   });
 
   it("the spool in use: its ring blinks, and the label says so", async () => {
     const feeding = entity(SPOOL.entity_id, SPOOL.state, { ...SPOOL.attributes, active: true });
     const card = await mount({ entity: SPOOL.entity_id }, makeHass([feeding], "de"));
     const box = haCard(card);
-    expect(box.classList.contains("in-use")).toBe(true);
+    expect(q(card, ".icon-cell .ring.level.blink")).not.toBeNull();
     expect(box.getAttribute("aria-label")).toBe("PLA Matte, Dark Blue, 68\u00a0%, in Verwendung");
   });
 

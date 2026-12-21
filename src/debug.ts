@@ -50,11 +50,20 @@ export function debugText(
     ...conditionLines(hass, "disabled_when", config.disabled_when, look.entityId),
     ...conditionLines(hass, "icons", config.icons, look.entityId),
     ...conditionLines(hass, "icon_spin", config.icon_spin, look.entityId),
+    ...conditionLines(hass, "blink", config.blink, look.entityId),
   ];
   if (look.timer) {
     lines.push(
       `timer: ${look.timer.mode}, ${look.timer.remainingS.toFixed(0)} of ${String(look.timer.durationS)} s left`,
     );
+  }
+  if (look.ring) {
+    const { fraction, text } = look.ring;
+    lines.push(
+      `ring: ${(fraction * 100).toFixed(0)} % full, text ${text === undefined ? "none" : JSON.stringify(text)}${look.blink ? ", blinking" : ""}`,
+    );
+  } else if (config.ring) {
+    lines.push("ring: no number in value or max, icon shown");
   }
   if (look.filament) {
     const { background, ink, remain } = look.filament;

@@ -208,6 +208,19 @@ template:
           remain: "{{ 0 }}"
           remain_enabled: "{{ true }}"
 
+  # A spool as Spoolman describes it, with other attributes than Bambu Lab's:
+  # the card takes its name, kind and ring from them when told to.
+  - sensor:
+      - name: Spoolman spool 3
+        unique_id: spoolman_spool_3
+        state: "{{ 750 }}"
+        icon: mdi:printer-3d-nozzle
+        attributes:
+          filament_name: Galaxy Black
+          material: PETG
+          remaining_weight: "{{ 750.5 }}"
+          initial_weight: "{{ 1000 }}"
+
 # A light group of dimmable lights and one without brightness: its brightness
 # is the average of the dimmable ones that are on (info: count).
 light:

@@ -66,6 +66,7 @@ After a rebuild, reload the Home Assistant page without the cache to get the new
 | `src/timer.ts`             | The countdown ring of a timer: time left, minutes text.                    |
 | `src/cover.ts`             | The picture over the card: cover art, a camera's stream or still image.    |
 | `src/filament.ts`          | A 3D printer's spool: its colour, the black or white ink, the part left.   |
+| `src/values.ts`            | Texts and numbers from attributes or other entities; the ring they fill.   |
 | `src/popup.ts`             | The brightness slider, on the browser's `<dialog>`.                        |
 | `src/editor.ts`            | The form of the visual editor and the conversion to and from it. Pure.     |
 | `src/editor-element.ts`    | The editor element: shows that form with Home Assistant's `ha-form`.       |
