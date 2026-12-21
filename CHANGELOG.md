@@ -4,7 +4,7 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
-## Unreleased
+## 0.4.0
 
 - Added: a media player shows its cover art over the whole card while it plays. A tap plays
   or pauses it, a hold opens its details with every control.
