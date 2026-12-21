@@ -2,7 +2,7 @@
 // own) or a colour. Left out, the entity brings its own; `background:` says
 // where it comes from instead. Pure.
 
-import { paintOf, type Paint } from "./color";
+import { paintOf, type Paint, type ThemeColor } from "./color";
 import { cameraCover, coverOf, type Cover } from "./cover";
 import { domainOf, TOGGLE_DOMAINS } from "./domain";
 import type { Filament } from "./filament";
@@ -56,6 +56,7 @@ export function backgroundOf(
   active: boolean,
   filament: Filament | undefined,
   nowMs: number,
+  theme?: ThemeColor,
 ): Background {
   const { background } = config;
   if (background === undefined) return automatic(config, stateObj, active, filament, nowMs);
@@ -63,7 +64,7 @@ export function backgroundOf(
   if (typeof background !== "object" || stateObj?.state === "unavailable") return {};
   const entityId = config.entity || undefined;
   if ("color" in background) {
-    return { paint: paintOf(rawOf(hass, background.color, entityId)) };
+    return { paint: paintOf(rawOf(hass, background.color, entityId), theme) };
   }
   if ("camera" in background) {
     const camera = hass.states[background.camera];

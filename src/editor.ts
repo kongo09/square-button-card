@@ -541,6 +541,7 @@ export function computeHelper(
 
 const HELPERS = new Set([
   "editor.label_choice.helper",
+  "editor.bg_color.helper",
   "editor.variant.helper",
   "editor.timer_ring.helper",
   "editor.background_choice.helper",

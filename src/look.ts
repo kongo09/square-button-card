@@ -5,7 +5,7 @@ import { actionFor, changesSomething, hasAction } from "./actions";
 import { allMatch, matches } from "./conditions";
 import { GESTURES, parseSeconds } from "./config";
 import { backgroundOf } from "./background";
-import type { Paint } from "./color";
+import type { Paint, ThemeColor } from "./color";
 import type { Cover } from "./cover";
 import { filamentOf, type Filament } from "./filament";
 import {
@@ -160,6 +160,7 @@ export function computeLook(
   hass: HomeAssistant,
   config: SquareButtonCardConfig,
   nowMs: number,
+  theme?: ThemeColor,
 ): Look {
   const entityId = config.entity || undefined;
   const stateObj = entityId === undefined ? undefined : hass.states[entityId];
@@ -176,7 +177,7 @@ export function computeLook(
     allMatch(hass, config.disabled_when, entityId);
   const variant = config.variant ?? "default";
   const filament = filamentOf(config, stateObj);
-  const { cover, paint } = backgroundOf(hass, config, stateObj, active, filament, nowMs);
+  const { cover, paint } = backgroundOf(hass, config, stateObj, active, filament, nowMs, theme);
 
   // `neutral` and `icon` never invert; `icon` shows "on" in the icon alone.
   // A card filled with colour keeps it.

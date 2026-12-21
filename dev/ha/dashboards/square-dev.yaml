@@ -408,6 +408,23 @@ views:
             background:
               color: "#1E88E5"
           - type: custom:square-button-card
+            entity: script.movie_mode
+            name: Teal
+            background:
+              color: teal
+          - type: custom:square-button-card
+            entity: script.movie_mode
+            name: Primary
+            background:
+              color: primary
+          - type: custom:square-button-card
+            entity: script.movie_mode
+            name: Amber to cyan
+            background:
+              color:
+                - amber
+                - cyan
+          - type: custom:square-button-card
             entity: sensor.outside_temperature
             name: Gradient
             background:

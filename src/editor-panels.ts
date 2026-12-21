@@ -6,7 +6,7 @@
 // lists the attributes of the entity that applies, which the form data carries
 // in a key of its own (`background_of`, `ring_of`).
 
-import { parseColor } from "./color";
+import { isThemeColor, parseColor } from "./color";
 import { RING_TEXTS } from "./config";
 import type {
   BackgroundConfig,
@@ -138,18 +138,19 @@ export function backgroundData(
       data.bg_color_entity = shownEntity(source, cardEntity);
       data.bg_color_attribute = source.attribute;
     } else {
-      const rgb = parseColor(background.color);
-      data.bg_color = rgb ? [rgb.r, rgb.g, rgb.b] : undefined;
+      data.bg_color = ownColor(background.color);
     }
   }
   data.background_of = source?.entity ?? cardEntity;
   return data;
 }
 
-/** "#RRGGBB" for the colour picker's `[r, g, b]`. */
-function hexOf(value: unknown): string | undefined {
-  const rgb = parseColor(value);
-  return rgb?.hex;
+/**
+ * A colour as the dropdown of named colours shows it: the name, such as
+ * "cyan", or "#RRGGBB" for any other colour, which it lists as one of one's own.
+ */
+function ownColor(value: unknown): string | undefined {
+  return isThemeColor(value) ? value : parseColor(value)?.hex;
 }
 
 /**
@@ -193,11 +194,11 @@ export function backgroundFromData(
       return set(camera?.startsWith("camera.") ? { camera } : undefined);
     }
     case "color": {
-      const hex = hexOf(data.bg_color);
+      const color = ownColor(data.bg_color);
       const old = typeof before.background === "object" ? before.background : undefined;
       // A colour written another way, such as "#4af", stays as it was.
-      const same = old && "color" in old && !isSource(old.color) && hexOf(old.color) === hex;
-      return set(hex === undefined ? undefined : { color: same ? old.color : hex });
+      const same = old && "color" in old && !isSource(old.color) && ownColor(old.color) === color;
+      return set(color === undefined ? undefined : { color: same ? old.color : color });
     }
     default: {
       const color = sourceOf(data.bg_color_entity, data.bg_color_attribute, cardEntity);
@@ -242,7 +243,8 @@ export function backgroundSchema(
       fields.push({ name: "bg_camera", selector: { entity: { filter: { domain: "camera" } } } });
       break;
     case "color":
-      fields.push({ name: "bg_color", selector: { color_rgb: {} } });
+      // Home Assistant's named colours, as the tile card offers them.
+      fields.push({ name: "bg_color", selector: { ui_color: {} } });
       break;
     case "color_source":
       fields.push(

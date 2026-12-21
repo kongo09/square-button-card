@@ -22,6 +22,8 @@ export interface HomeAssistant {
   language?: string;
   /** Home Assistant's own texts. Changes identity when translations load. */
   localize?: (key: string) => string;
+  /** The theme and dark mode. Changes identity when either changes. */
+  themes?: unknown;
   user?: { id: string };
   callService(
     domain: string,

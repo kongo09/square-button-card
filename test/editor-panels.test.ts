@@ -65,6 +65,7 @@ describe("the background through the form", () => {
       { picture: { entity: "person.alex", attribute: "picture" } },
       { camera: "camera.porch" },
       { color: "#1E88E5" },
+      { color: "cyan" },
       { color: "#4af" },
       { color: [30, 136, 229] },
       { color: { attribute: "rgb_color" } },
@@ -101,8 +102,15 @@ describe("the background through the form", () => {
     ).toEqual({});
     const light = { entity: "light.a" };
     expect(
-      viaForm(light, undefined, { background_choice: "color", bg_color: [255, 0, 0] }),
-    ).toEqual({ background: { color: "#FF0000" } });
+      viaForm(light, undefined, { background_choice: "color", bg_color: "deep-orange" }),
+    ).toEqual({ background: { color: "deep-orange" } });
+    // A colour of one's own, as the dropdown shows it, is written as it was.
+    expect(viaForm(light, undefined, { background_choice: "color", bg_color: "#ff0000" })).toEqual({
+      background: { color: "#FF0000" },
+    });
+    expect(
+      viaForm({ ...light, background: { color: "#1E88E5" } }, undefined, { bg_color: "teal" }),
+    ).toEqual({ background: { color: "teal" } });
     expect(
       viaForm(light, undefined, {
         background_choice: "color_source",
@@ -193,7 +201,10 @@ describe("the background panel", () => {
     ]);
     expect(names(backgroundSchema(t, undefined, "url")).at(-1)).toBe("bg_url");
     expect(names(backgroundSchema(t, undefined, "camera")).at(-1)).toBe("bg_camera");
-    expect(names(backgroundSchema(t, undefined, "color")).at(-1)).toBe("bg_color");
+    expect(backgroundSchema(t, undefined, "color").at(-1)).toEqual({
+      name: "bg_color",
+      selector: { ui_color: {} },
+    });
     const source = backgroundSchema(t, undefined, "color_source");
     expect(names(source).slice(1)).toEqual(["bg_color_entity", "bg_color_attribute"]);
     expect(source[2]?.context).toEqual({ filter_entity: "background_of" });

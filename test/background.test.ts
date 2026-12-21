@@ -64,6 +64,16 @@ describe("none", () => {
 });
 
 describe("a colour", () => {
+  it("one of Home Assistant's names, as the theme has it", () => {
+    const full = card({ background: { color: "primary" } });
+    const paint = backgroundOf(hass, full, undefined, false, undefined, NOW, () => "#1A237E");
+    expect(paint.paint).toEqual({
+      background: "var(--primary-color, #009AC7)",
+      ink: "light",
+      halo: false,
+    });
+  });
+
   it("fixed, from an attribute, from another entity's state", () => {
     // Black reads better on this blue than white: 5.6 to 3.7.
     expect(background({ background: { color: "#1E88E5" } }).paint).toEqual({

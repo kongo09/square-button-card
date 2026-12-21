@@ -129,6 +129,10 @@ export class SquareButtonCard extends LitElement {
     return entity ? this.hass?.states[entity] : undefined;
   }
 
+  /** A named colour as the theme has it, such as `--cyan-color`. */
+  private readonly _themeColor = (name: string): string | undefined =>
+    getComputedStyle(this).getPropertyValue(`--${name}-color`).trim() || undefined;
+
   private _actionFor(gesture: Gesture): ActionConfig {
     if (!this._config) return { action: "none" };
     return actionFor(this._config, gesture, this._stateObj());
@@ -136,7 +140,7 @@ export class SquareButtonCard extends LitElement {
 
   private _look(): Look | undefined {
     if (!this.hass || !this._config) return undefined;
-    return computeLook(this.hass, this._config, Date.now());
+    return computeLook(this.hass, this._config, Date.now(), this._themeColor);
   }
 
   private _fire(type: string, detail: unknown): void {
@@ -178,6 +182,8 @@ export class SquareButtonCard extends LitElement {
     if (
       old.language !== hass.language ||
       old.localize !== hass.localize ||
+      // A named colour and the ink on it follow the theme.
+      old.themes !== hass.themes ||
       // Home Assistant's state texts can arrive after the first render.
       old.formatEntityState !== hass.formatEntityState
     ) {
@@ -367,7 +373,7 @@ export class SquareButtonCard extends LitElement {
     const config = this._config;
     if (config?.blank) return this._renderBlank();
     if (!hass || !config) return nothing;
-    const look = computeLook(hass, config, Date.now());
+    const look = computeLook(hass, config, Date.now(), this._themeColor);
     this._warnMissing(hass, config);
     if (look.missing) return html`${this._renderMissing(look)}${this._renderDebug(look)}`;
 

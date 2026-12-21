@@ -469,6 +469,7 @@ picture, a spool's colour. `background` says what fills the card instead:
 | `picture: { entity: image.doorbell }`      | The picture of another entity, its `entity_picture`              |
 | `picture: { attribute: entity_picture }`   | A picture whose address is in an attribute                       |
 | `camera: camera.porch`                     | A camera's live picture while it streams, else its still image   |
+| `color: cyan`                              | One of Home Assistant's named colours, as your theme has it      |
 | `color: "#1E88E5"`                         | A colour: `"#RRGGBB"`, `"#RGB"`, or `[r, g, b]`                  |
 | `color: ["#FFFFFF", "#F4EE2A"]`            | Several colours side by side                                     |
 | `color: { attribute: rgb_color }`          | A colour from Home Assistant, here a light's own                 |
@@ -478,6 +479,12 @@ it is off. That holds for a card that switches something, such as a light or a s
 for a media player. A camera's still image is grey while the camera does not stream. With
 conditions under `active`, those decide. On a sensor, a picture stays in colour. The name
 and label are white over a shade, as on cover art.
+
+The named colours are the ones the tile card offers: `primary`, `accent`, `red`, `pink`,
+`purple`, `deep-purple`, `indigo`, `blue`, `light-blue`, `cyan`, `teal`, `green`,
+`light-green`, `lime`, `yellow`, `amber`, `orange`, `deep-orange`, `brown`, `light-grey`,
+`grey`, `dark-grey`, `blue-grey`, `black` and `white`. A theme may change them, and the card
+follows it.
 
 A colour does not invert when the card is on: text, ring and icon are black or white,
 whichever reads better, as on a spool. While there is no colour to read, such as the
@@ -504,9 +511,10 @@ background:
   camera: camera.workshop
 ```
 
-In the visual editor, the **Background** panel offers each of these: the colour with a
-colour picker, a value from Home Assistant as an entity, empty for the card's own, and an
-attribute. Several colours side by side open in YAML.
+In the visual editor, the **Background** panel offers each of these: a named colour from
+a list, a value from Home Assistant as an entity, empty for the card's own, and an
+attribute. A colour such as `"#1E88E5"` goes in YAML; the list then shows it as a colour of
+your own. Several colours side by side open in YAML.
 
 ### Diagnostics
 

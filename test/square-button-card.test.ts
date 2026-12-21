@@ -569,7 +569,10 @@ describe("updates", () => {
     await card.updateComplete;
     card.hass = { ...card.hass, localize: (key) => key };
     await card.updateComplete;
-    expect(render).toHaveBeenCalledTimes(4);
+    // Another theme, or dark mode: a named colour may change.
+    card.hass = { ...card.hass, themes: { darkMode: true } };
+    await card.updateComplete;
+    expect(render).toHaveBeenCalledTimes(5);
   });
 });
 
@@ -794,6 +797,18 @@ describe("a background of one's own", () => {
     expect(box.classList.contains("inverted")).toBe(false);
     expect(box.getAttribute("style")).toBe("--sbc-paint: #FF8000");
     expect(q(card, ".icon-cell")?.dataset.colors).toBe("ink");
+  });
+
+  it("a named colour as the theme has it, with the ink that reads on it", async () => {
+    const card = await mount({ name: "Party", background: { color: "primary" } });
+    const box = haCard(card);
+    expect(box.getAttribute("style")).toBe("--sbc-paint: var(--primary-color, #009AC7)");
+    expect(box.dataset.ink).toBe("dark");
+    // A theme with a dark primary: the card reads it from its styles.
+    card.style.setProperty("--primary-color", "#1A237E");
+    card.hass = { ...card.hass, themes: { theme: "navy" } } as HomeAssistant;
+    await card.updateComplete;
+    expect(haCard(card).dataset.ink).toBe("light");
   });
 
   it("a picture on a light's card, in grey while the light is off", async () => {

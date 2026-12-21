@@ -413,7 +413,7 @@ export const DEMO_CASES: DemoCase[] = [
       name: "Party",
       icon: "mdi:party-popper",
       variant: "neutral",
-      background: { color: "#7E57C2" },
+      background: { color: "deep-purple" },
       tap_action: { action: "none" },
     }),
   },

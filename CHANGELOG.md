@@ -4,6 +4,15 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
+## Unreleased
+
+- Added: `background: { color: cyan }` takes Home Assistant's named colours, the ones the
+  tile card offers, such as `primary`, `teal` or `deep-orange`. The card fills with the
+  colour as the theme has it, and text and icon are black or white on it, whichever reads
+  better. Hex codes and `[r, g, b]` work as before.
+- Changed: in the editor, **A colour** is a list of those named colours instead of a colour
+  picker. A hex code goes in YAML, and the list shows it as a colour of your own.
+
 ## 0.9.0
 
 - Added: `icon_position: right` puts the icon at the top right instead of the top left,

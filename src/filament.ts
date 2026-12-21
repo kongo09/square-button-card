@@ -63,7 +63,7 @@ export function filamentOf(
 
   // A filament of several colours lists them all; the card shows them side by side.
   const several = Array.isArray(attributes.cols)
-    ? attributes.cols.map(parseColor).filter((c): c is Rgb => c !== undefined)
+    ? attributes.cols.map((c) => parseColor(c)).filter((c): c is Rgb => c !== undefined)
     : [];
   const [first, second, ...rest] = several;
 
