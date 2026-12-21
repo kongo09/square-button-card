@@ -1,12 +1,14 @@
 # Square Button Card
 
 A square button for [Home Assistant](https://www.home-assistant.io/) dashboards. One card for
-lights, switches, helpers, buttons, scenes, scripts, persons, timers, media players and
-cameras: the icon at the top, a small label and the name below it. When the thing is on, the
-card turns inverted, so a glance at the dashboard shows what is on. A media player that plays
-shows its cover art, a camera its picture.
+lights, switches, helpers, buttons, scenes, scripts, persons, timers, media players,
+cameras and the filament of a 3D printer: the icon at the top, a small label and the name
+below it. When the thing is on, the card turns inverted, so a glance at the dashboard shows
+what is on. A media player that plays shows its cover art, a camera its picture, and a
+spool of filament from the [Bambu Lab custom integration](https://github.com/greghesp/ha-bambulab)
+its colour and what is left.
 
-![Twenty-six cards in a light theme: lights on and off, a switch, toggles, alarm flags, timers running, paused and idle, two persons, a scene, a script, a push button, an app launcher, a navigation button, a fan, a greyed-out button, a vacuum, a light with only its icon coloured, a blank card that leaves a gap, a media player covered by its cover art and a camera covered by its picture](https://raw.githubusercontent.com/kongo09/square-button-card/main/docs/images/states-light.png)
+![Thirty cards in a light theme: lights on and off, a switch, toggles, alarm flags, timers running, paused and idle, two persons, a scene, a script, a push button, an app launcher, a navigation button, a fan, a greyed-out button, a vacuum, a light with only its icon coloured, a blank card that leaves a gap, a media player covered by its cover art, a camera covered by its picture, and four spools of filament in dark blue, grey, white and a two-colour gradient, each with a ring of what is left](https://raw.githubusercontent.com/kongo09/square-button-card/main/docs/images/states-light.png)
 
 **[Try the live demo](https://kongo09.github.io/square-button-card/)** in your browser.
 Nothing real is switched.
@@ -23,7 +25,7 @@ Nothing real is switched.
 | A timer | Opens the details | Nothing | While it runs: a ring that empties, with the minutes left in the middle |
 | A media player | Plays or pauses; opens the details if it can do neither | Opens the details, with every control | Its cover art over the whole card, in grey while it is paused or stopped |
 | A camera | Opens the details | Nothing | Its live picture over the whole card while it streams, else its still image in grey |
-| A spool of filament of a 3D printer | Opens the details | Nothing | The filament's colour over the whole card, a ring with the percent left, its kind and its colour's name |
+| A spool of filament of a 3D printer, from the Bambu Lab custom integration | Opens the details | Nothing | The filament's colour over the whole card, a ring with the percent left, its kind and its colour's name |
 | Anything else, such as a vacuum | Opens the details | Nothing | The name |
 | Nothing at all | What you set | What you set | Your name and icon, for a script or a link to another view |
 
@@ -125,9 +127,10 @@ To keep the icon instead, switch off **Picture over the whole card** (`show_pict
 
 ### Filament of a 3D printer
 
-Point the card at a slot of a Bambu Lab AMS, or at the external spool, as the
-[Bambu Lab integration](https://github.com/greghesp/ha-bambulab) offers them, such as
-`sensor.workshop_ams_slot_1`. The card fills with the filament's colour and shows what is
+This works with the [Bambu Lab custom integration](https://github.com/greghesp/ha-bambulab),
+which you install through HACS; Home Assistant itself has no integration for these printers.
+Point the card at a slot of a Bambu Lab AMS, or at the external spool, as the integration
+offers them, such as `sensor.workshop_ams_slot_1`. The card fills with the filament's colour and shows what is
 left as a ring with the percent in the middle. Above the name it shows the kind of filament
 without the brand, such as "PLA Matte", and as the name the colour's, such as "Dark Blue".
 Your own `name` and `label` come first.

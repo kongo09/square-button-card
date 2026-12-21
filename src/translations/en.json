@@ -41,7 +41,7 @@
   "editor.timer_ring": "Countdown ring",
   "editor.timer_ring.helper": "While the timer runs, a ring with the minutes left replaces the icon.",
   "editor.show_picture": "Picture over the whole card",
-  "editor.show_picture.helper": "A media player's cover art, in grey while it is paused or stopped. A camera's live picture while it streams, else its still image in grey, fetched every 10 seconds. A 3D printer's spool of filament in its colour, with a ring for what is left.",
+  "editor.show_picture.helper": "A media player's cover art, in grey while it is paused or stopped. A camera's live picture while it streams, else its still image in grey, fetched every 10 seconds. A spool of filament from the Bambu Lab integration in its colour, with a ring for what is left.",
   "editor.hold": "On hold",
   "editor.hold.helper": "What a press and hold does. Unless you choose otherwise: the brightness slider for a light that can be dimmed, the details of a media player, nothing for anything else.",
   "editor.hold.dimmer": "Brightness slider",

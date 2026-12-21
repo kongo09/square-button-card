@@ -34,6 +34,28 @@ const DRIVEWAY = svgPicture(
 
 const DIMMABLE = { supported_color_modes: ["brightness"], color_mode: "brightness" };
 
+/** A slot of a 3D printer's AMS, as the Bambu Lab custom integration describes it. */
+const spool = (slot: number, color: string, colorName: string, name: string, remain: number) => ({
+  entity_id: `sensor.printer_ams_slot_${String(slot)}`,
+  state: name,
+  attributes: {
+    friendly_name: `Printer AMS slot ${String(slot)}`,
+    icon: "mdi:printer-3d-nozzle",
+    slot,
+    active: false,
+    color,
+    color_name: colorName,
+    cols: [] as string[],
+    empty: false,
+    filament_id: `GF0${String(slot)}`,
+    name,
+    remain,
+    remain_enabled: true,
+    tray_uuid: `0000000000000000000000000000000${String(slot)}`,
+    type: "PLA",
+  },
+});
+
 export function demoEntities(now = Date.now()): DemoEntity[] {
   const at = (minutes: number) => new Date(now + minutes * 60000).toISOString();
   return [
@@ -161,6 +183,16 @@ export function demoEntities(now = Date.now()): DemoEntity[] {
       state: "streaming",
       attributes: { friendly_name: "Driveway", entity_picture: DRIVEWAY },
     },
+    (() => {
+      const inUse = spool(1, "#042F56FF", "Dark Blue", "Bambu PLA Matte", 68);
+      return { ...inUse, attributes: { ...inUse.attributes, active: true } };
+    })(),
+    spool(2, "#8E9089FF", "Gray", "Bambu PLA Basic", 5),
+    spool(3, "#FFFFFFFF", "Jade White", "Bambu PLA Basic", 27),
+    (() => {
+      const dual = spool(4, "#FF6F00FF", "Sunset", "Bambu PLA Silk Multi-Color", 81);
+      return { ...dual, attributes: { ...dual.attributes, cols: ["#FF6F00FF", "#7B1FA2FF"] } };
+    })(),
   ];
 }
 
@@ -259,5 +291,18 @@ export const DEMO_CASES: DemoCase[] = [
   { caption: "Blank space: a gap", config: card({ blank: true }) },
   { caption: "Media player, playing", config: card({ entity: "media_player.kitchen" }) },
   { caption: "Camera", config: card({ entity: "camera.driveway" }) },
+  {
+    caption: "Filament (Bambu Lab), in use: the ring blinks",
+    config: card({ entity: "sensor.printer_ams_slot_1" }),
+  },
+  {
+    caption: "Filament: black text on grey",
+    config: card({ entity: "sensor.printer_ams_slot_2" }),
+  },
+  { caption: "Filament, white", config: card({ entity: "sensor.printer_ams_slot_3" }) },
+  {
+    caption: "Filament of two colours, outlined text",
+    config: card({ entity: "sensor.printer_ams_slot_4" }),
+  },
   { caption: "Entity not found", config: card({ entity: "light.gone" }) },
 ];
