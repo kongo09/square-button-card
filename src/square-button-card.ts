@@ -225,7 +225,7 @@ export class SquareButtonCard extends LitElement {
    */
   private _renderCover(cover: Cover) {
     return html`
-      <div class="cover" data-kind=${cover.kind}>
+      <div class="cover ${cover.grey ? "grey" : ""}" data-kind=${cover.kind}>
         <img src=${this._attached ? cover.src : nothing} alt="" @error=${this._coverFailed} />
       </div>
     `;

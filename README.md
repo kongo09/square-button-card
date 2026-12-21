@@ -21,7 +21,7 @@ Nothing real is switched.
 | A scene or a script | Runs it | Nothing | The name |
 | A person | Nothing | Nothing | Their picture, their name, and where they are ("Home", "Away" or the zone) |
 | A timer | Opens the details | Nothing | While it runs: a ring that empties, with the minutes left in the middle |
-| A media player | Plays or pauses; opens the details if it can do neither | Opens the details, with every control | While it plays: its cover art over the whole card |
+| A media player | Plays or pauses; opens the details if it can do neither | Opens the details, with every control | Its cover art over the whole card, in grey while it is paused or stopped |
 | A camera | Opens the details | Nothing | Its live picture over the whole card while it streams, else its still image |
 | Anything else, such as a vacuum | Opens the details | Nothing | The name |
 | Nothing at all | What you set | What you set | Your name and icon, for a script or a link to another view |
@@ -69,8 +69,9 @@ hold** to "Entity details".
 ### Cover art and camera pictures
 
 While a media player plays, its cover art fills the whole card, and the name stays on top in
-white over a shade. When it pauses or stops, the card shows its icon again. A player that
-sends no picture, such as some radios, shows its icon while it plays too.
+white over a shade. When it pauses or stops, the cover art stays, greyed out, so the card
+still looks like the player it was. A player that has no picture, such as some radios, or
+one that drops its picture when it stops, shows its icon.
 
 A camera fills the card with its live picture while it streams or records, and with its still
 image otherwise, fetched again every 10 seconds. The card loads the picture only while it is
@@ -415,7 +416,7 @@ active:
   as much.
 - The brightness slider sets brightness only, not colour.
 - A camera's live picture is Home Assistant's Motion JPEG stream, not the video of the
-  camera's details. A media player shows its cover art only while it plays.
+  camera's details.
 - To hide the card in some situations, use the **Visibility** tab of Home Assistant's card
   editor; the card has no option of its own for that.
 

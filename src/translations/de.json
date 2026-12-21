@@ -40,7 +40,7 @@
   "editor.timer_ring": "Countdown-Ring",
   "editor.timer_ring.helper": "Solange der Timer läuft, ersetzt ein Ring mit den verbleibenden Minuten das Symbol.",
   "editor.show_picture": "Bild über die ganze Karte",
-  "editor.show_picture.helper": "Das Cover eines Mediaplayers, solange er abspielt. Das Livebild einer Kamera, solange sie streamt, sonst ihr Standbild, alle 10 Sekunden neu geladen.",
+  "editor.show_picture.helper": "Das Cover eines Mediaplayers, in Grau, solange er pausiert oder gestoppt ist. Das Livebild einer Kamera, solange sie streamt, sonst ihr Standbild, alle 10 Sekunden neu geladen.",
   "editor.hold": "Beim Halten",
   "editor.hold.helper": "Was langes Drücken bewirkt. Solange nichts anderes gewählt ist: der Helligkeitsregler bei einem dimmbaren Licht, die Details eines Mediaplayers, sonst nichts.",
   "editor.hold.dimmer": "Helligkeitsregler",

@@ -392,3 +392,13 @@ players, the icon on a paused player and on one with `show_picture: false`, a pl
 can neither play nor pause, a streaming camera with frames arriving, an idle camera's still
 image, tap pausing and playing again, hold and camera tap opening the details, the icon
 style on and off.
+
+### Cover art when a player pauses or stops: 2026-12-21
+
+The owner found a stopped Music Assistant player's card in 0.4.0 hard to recognise: without
+its cover art it was one more grey media player icon. Decided with the owner: a media
+player keeps its cover art in every state but unavailable and unknown, in grey (grayscale,
+dimmed) while it does not play. A player without a picture still shows its icon. A camera's
+still image stays in colour. Tried on the test Home Assistant, light and dark: the Walkman
+paused through `media_pause`, and `idle` with its media attributes kept as Music Assistant
+reports a stop; both grey, and in colour again after `media_play`.

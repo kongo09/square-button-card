@@ -8,10 +8,11 @@ const NOW = Date.parse("2026-12-20T12:00:03Z");
 const BUCKET = String(Math.floor(NOW / STILL_REFRESH_MS));
 
 describe("a media player", () => {
-  it("that plays: its cover art", () => {
+  it("that plays: its cover art, in colour", () => {
     expect(coverOf(card({}), WALKMAN, NOW)).toEqual({
       kind: "art",
       src: "/api/media_player_proxy/media_player.walkman?token=t1&cache=c1",
+      grey: false,
     });
   });
 
@@ -25,9 +26,25 @@ describe("a media player", () => {
     );
   });
 
-  it.each(["paused", "idle", "on", "off", "unavailable"])("that is %s: no cover", (state) => {
+  it.each(["paused", "idle", "on", "off", "buffering"])(
+    "that is %s: its cover art, in grey",
+    (state) => {
+      const player = entity("media_player.walkman", state, WALKMAN.attributes);
+      expect(coverOf(card({}), player, NOW)).toEqual({
+        kind: "art",
+        src: WALKMAN.attributes.entity_picture,
+        grey: true,
+      });
+    },
+  );
+
+  it.each(["unavailable", "unknown"])("that is %s: no cover", (state) => {
     const player = entity("media_player.walkman", state, WALKMAN.attributes);
     expect(coverOf(card({}), player, NOW)).toBeUndefined();
+  });
+
+  it("that stopped and dropped its picture: no cover", () => {
+    expect(coverOf(card({}), entity("media_player.walkman", "idle"), NOW)).toBeUndefined();
   });
 
   it("that plays without a picture: no cover", () => {
@@ -43,6 +60,7 @@ describe("a camera", () => {
     expect(coverOf(card({}), camera, NOW)).toEqual({
       kind: "live",
       src: "/api/camera_proxy_stream/camera.porch?token=t1",
+      grey: false,
     });
   });
 
@@ -51,6 +69,7 @@ describe("a camera", () => {
     expect(coverOf(card({}), camera, NOW)).toEqual({
       kind: "still",
       src: `/api/camera_proxy/camera.porch?token=t1&time=${BUCKET}`,
+      grey: false,
     });
     // The same address until the next refresh is due.
     expect(coverOf(card({}), camera, NOW + 1000)?.src).toBe(coverOf(card({}), camera, NOW)?.src);
@@ -64,6 +83,7 @@ describe("a camera", () => {
     expect(coverOf(card({}), own, NOW)).toEqual({
       kind: "still",
       src: "data:image/png;base64,AA",
+      grey: false,
     });
     const path = entity("camera.b", "idle", { entity_picture: "/local/b.jpg" });
     expect(coverOf(card({}), path, NOW)?.src).toBe(`/local/b.jpg?time=${BUCKET}`);

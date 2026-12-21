@@ -236,15 +236,15 @@ describe("media players and cameras", () => {
       active: true,
       appearance: "inverted",
       name: "Walkman",
-      cover: { kind: "art", src: WALKMAN.attributes.entity_picture },
+      cover: { kind: "art", src: WALKMAN.attributes.entity_picture, grey: false },
     });
   });
 
-  it("paused: no cover, not on", () => {
+  it("paused: not on, its cover art in grey", () => {
     const paused = makeHass([entity("media_player.walkman", "paused", WALKMAN.attributes)]);
     expect(look({ entity: "media_player.walkman" }, paused)).toMatchObject({
       active: false,
-      cover: undefined,
+      cover: { kind: "art", grey: true },
     });
   });
 

@@ -16,6 +16,7 @@ import {
   PURIFIER,
   SOFA_ON,
   TV,
+  WALKMAN,
 } from "./fixtures";
 
 const NOW = Date.parse("2026-12-20T12:00:00Z");
@@ -132,6 +133,11 @@ describe("debugText", () => {
     const camera = card({ entity: "camera.porch" });
     expect(debugText("1", cam, camera, computeLook(cam, camera, NOW))).toContain(
       "icon: (entity's own), covered by live",
+    );
+    const paused = makeHass([entity("media_player.walkman", "paused", WALKMAN.attributes)]);
+    const player = card({ entity: "media_player.walkman" });
+    expect(debugText("1", paused, player, computeLook(paused, player, NOW))).toContain(
+      "covered by art in grey",
     );
     const noEntity = card({ active: [{ state: "on" }] });
     expect(

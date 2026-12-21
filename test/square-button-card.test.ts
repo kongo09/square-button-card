@@ -611,15 +611,25 @@ describe("a picture over the card", () => {
     expect(box.classList.contains("covered")).toBe(true);
     expect(box.getAttribute("aria-pressed")).toBe("true");
     expect(q(card, ".cover")?.dataset.kind).toBe("art");
+    expect(q(card, ".cover")?.classList.contains("grey")).toBe(false);
     expect(cover(card)?.getAttribute("src")).toBe(WALKMAN.attributes.entity_picture);
     expect(cover(card)?.getAttribute("alt")).toBe("");
     expect(q(card, ".icon-cell .icon")).toBeNull();
     expect(text(card, ".name")).toBe("Walkman");
   });
 
-  it("paused: the icon as usual", async () => {
+  it("paused: its cover art stays, greyed out", async () => {
     const paused = entity("media_player.walkman", "paused", WALKMAN.attributes);
     const card = await mount({ entity: "media_player.walkman" }, makeHass([paused]));
+    expect(haCard(card).classList.contains("covered")).toBe(true);
+    expect(haCard(card).getAttribute("aria-pressed")).toBe("false");
+    expect(q(card, ".cover")?.classList.contains("grey")).toBe(true);
+    expect(cover(card)?.getAttribute("src")).toBe(WALKMAN.attributes.entity_picture);
+  });
+
+  it("stopped without a picture: the icon as usual", async () => {
+    const stopped = entity("media_player.walkman", "idle", { friendly_name: "Walkman" });
+    const card = await mount({ entity: "media_player.walkman" }, makeHass([stopped]));
     expect(haCard(card).classList.contains("covered")).toBe(false);
     expect(cover(card)).toBeNull();
     expect(q(card, "ha-state-icon")).not.toBeNull();

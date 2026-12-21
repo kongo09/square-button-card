@@ -1,11 +1,11 @@
-// The picture that covers the whole card: a media player's cover art while it
-// plays, a camera's live stream or its still image. Pure.
+// The picture that covers the whole card: a media player's cover art, a
+// camera's live stream or its still image. Pure.
 
 import { domainOf } from "./domain";
 import type { HassEntity, SquareButtonCardConfig } from "./types";
 
 /**
- * - art: the cover art of a media player that plays.
+ * - art: the cover art of a media player; in grey while it does not play.
  * - live: the camera's stream, as Motion JPEG, which an `<img>` shows as it
  *   comes. Home Assistant makes one for every camera.
  * - still: the camera's picture, fetched anew every STILL_REFRESH_MS.
@@ -15,6 +15,8 @@ export type CoverKind = "art" | "live" | "still";
 export interface Cover {
   kind: CoverKind;
   src: string;
+  /** Drawn in grey: the cover art of a media player that is paused or stopped. */
+  grey: boolean;
 }
 
 /** The domains that can cover the card, and so have the option `show_picture`. */
@@ -48,15 +50,16 @@ function cameraCover(stateObj: HassEntity, nowMs: number): Cover | undefined {
   const picture = text(stateObj.attributes.entity_picture);
   if (picture === undefined) return undefined;
   if (LIVE_STATES.has(stateObj.state) && picture.startsWith(STILL_PATH)) {
-    return { kind: "live", src: STREAM_PATH + picture.slice(STILL_PATH.length) };
+    return { kind: "live", src: STREAM_PATH + picture.slice(STILL_PATH.length), grey: false };
   }
-  return { kind: "still", src: refreshed(picture, nowMs) };
+  return { kind: "still", src: refreshed(picture, nowMs), grey: false };
 }
 
 /**
  * What covers the card, or undefined for the usual icon: nothing for an entity
- * that is unavailable, a media player that does not play or has no picture,
- * and nothing at all with `show_picture: false`.
+ * that is unavailable, a media player without a picture, and nothing at all
+ * with `show_picture: false`. A media player that is paused or stopped keeps
+ * its cover art in grey, so the card still looks like the player it was.
  */
 export function coverOf(
   config: SquareButtonCardConfig,
@@ -67,11 +70,12 @@ export function coverOf(
   if (stateObj.state === "unavailable" || stateObj.state === "unknown") return undefined;
   switch (domainOf(stateObj.entity_id)) {
     case "media_player": {
-      if (stateObj.state !== "playing") return undefined;
       // As Home Assistant's media control card: the copy it keeps itself first.
       const src =
         text(stateObj.attributes.entity_picture_local) ?? text(stateObj.attributes.entity_picture);
-      return src === undefined ? undefined : { kind: "art", src };
+      return src === undefined
+        ? undefined
+        : { kind: "art", src, grey: stateObj.state !== "playing" };
     }
     case "camera":
       return cameraCover(stateObj, nowMs);

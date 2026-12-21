@@ -282,6 +282,12 @@ export const cardStyles = css`
     object-fit: cover;
   }
 
+  /* A media player that is paused or stopped: its cover art, greyed out. */
+  .cover.grey img {
+    filter: grayscale(1);
+    opacity: 0.55;
+  }
+
   .cover::after {
     content: "";
     position: absolute;
