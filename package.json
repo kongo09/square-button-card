@@ -1,6 +1,6 @@
 {
   "name": "square-button-card",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "A square button card for Home Assistant: toggles, scenes, scripts, presence and timers, with a brightness popup for lights.",
   "license": "MIT",
   "private": true,
