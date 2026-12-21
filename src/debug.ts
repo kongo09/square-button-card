@@ -56,6 +56,12 @@ export function debugText(
       `timer: ${look.timer.mode}, ${look.timer.remainingS.toFixed(0)} of ${String(look.timer.durationS)} s left`,
     );
   }
+  if (look.filament) {
+    const { background, ink, remain } = look.filament;
+    lines.push(
+      `filament: ${background}, ${ink} ink, ${remain === undefined ? "left unknown" : `${String(remain)} % left`}`,
+    );
+  }
   for (const gesture of GESTURES) {
     lines.push(`${gesture}_action: ${JSON.stringify(actionFor(config, gesture, look.stateObj))}`);
   }

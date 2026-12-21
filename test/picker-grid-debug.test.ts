@@ -15,6 +15,7 @@ import {
   PORCH_CAM,
   PURIFIER,
   SOFA_ON,
+  SPOOL,
   TV,
   WALKMAN,
 } from "./fixtures";
@@ -142,6 +143,18 @@ describe("debugText", () => {
     const player = card({ entity: "media_player.walkman" });
     expect(debugText("1", paused, player, computeLook(paused, player, NOW))).toContain(
       "covered by art in grey",
+    );
+    const spools = makeHass([
+      SPOOL,
+      entity("sensor.ams_slot_2", "PLA", { ...SPOOL.attributes, remain_enabled: false }),
+    ]);
+    const slot1 = card({ entity: SPOOL.entity_id });
+    expect(debugText("1", spools, slot1, computeLook(spools, slot1, NOW))).toContain(
+      "filament: #042F56, light ink, 68 % left",
+    );
+    const slot2 = card({ entity: "sensor.ams_slot_2" });
+    expect(debugText("1", spools, slot2, computeLook(spools, slot2, NOW))).toContain(
+      "filament: #042F56, light ink, left unknown",
     );
     const noEntity = card({ active: [{ state: "on" }] });
     expect(

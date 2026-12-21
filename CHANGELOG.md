@@ -4,6 +4,12 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
+## Unreleased
+
+- Added: a slot of a Bambu Lab AMS, or its external spool, fills the card with the
+  filament's colour and shows what is left as a ring, with the kind of filament and the
+  colour's name. Text and ring are black or white, whichever stands out more.
+
 ## 0.4.6
 
 - Changed: a card whose entity is unavailable still runs an action that does not act on

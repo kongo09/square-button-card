@@ -92,6 +92,23 @@ export const WALKMAN = entity("media_player.walkman", "playing", {
   supported_features: 16385,
   entity_picture: "/api/media_player_proxy/media_player.walkman?token=t1&cache=c1",
 });
+/** A slot of a 3D printer's AMS, as the Bambu Lab integration describes it. Invented ids. */
+export const SPOOL = entity("sensor.workshop_ams_slot_1", "Bambu PLA Matte", {
+  friendly_name: "Workshop AMS Slot 1",
+  slot: 1,
+  active: false,
+  color: "#042F56FF",
+  color_name: "Dark Blue",
+  cols: [],
+  empty: false,
+  filament_id: "GFA01",
+  name: "Bambu PLA Matte",
+  remain: 68,
+  remain_enabled: true,
+  tray_uuid: "00000000000000000000000000000001",
+  type: "PLA",
+  icon: "mdi:printer-3d-nozzle",
+});
 /** A camera that streams; its picture is Home Assistant's still image address. */
 export const PORCH_CAM = entity("camera.porch", "streaming", {
   friendly_name: "Porch",

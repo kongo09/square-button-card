@@ -285,6 +285,25 @@ views:
           - type: custom:square-button-card
             entity: input_boolean.guest_mode
             name: Guests
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Filament (AMS slots)
+          - type: custom:square-button-card
+            entity: sensor.workshop_ams_slot_1
+          - type: custom:square-button-card
+            entity: sensor.workshop_ams_slot_2
+          - type: custom:square-button-card
+            entity: sensor.workshop_ams_slot_3
+          - type: custom:square-button-card
+            entity: sensor.workshop_ams_slot_4
+          - type: custom:square-button-card
+            entity: sensor.workshop_ams_slot_5
+          - type: custom:square-button-card
+            entity: sensor.workshop_ams_slot_6
+          - type: custom:square-button-card
+            entity: sensor.workshop_ams_slot_7
   - title: Four columns
     path: columns
     type: sections

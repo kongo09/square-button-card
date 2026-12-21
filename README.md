@@ -22,7 +22,8 @@ Nothing real is switched.
 | A person | Nothing | Nothing | Their picture, their name, and where they are ("Home", "Away" or the zone) |
 | A timer | Opens the details | Nothing | While it runs: a ring that empties, with the minutes left in the middle |
 | A media player | Plays or pauses; opens the details if it can do neither | Opens the details, with every control | Its cover art over the whole card, in grey while it is paused or stopped |
-| A camera | Opens the details | Nothing | Its live picture over the whole card while it streams, else its still image |
+| A camera | Opens the details | Nothing | Its live picture over the whole card while it streams, else its still image in grey |
+| A spool of filament of a 3D printer | Opens the details | Nothing | The filament's colour over the whole card, a ring with the percent left, its kind and its colour's name |
 | Anything else, such as a vacuum | Opens the details | Nothing | The name |
 | Nothing at all | What you set | What you set | Your name and icon, for a script or a link to another view |
 
@@ -122,6 +123,29 @@ hold_action:
 
 To keep the icon instead, switch off **Picture over the whole card** (`show_picture: false`).
 
+### Filament of a 3D printer
+
+Point the card at a slot of a Bambu Lab AMS, or at the external spool, as the
+[Bambu Lab integration](https://github.com/greghesp/ha-bambulab) offers them, such as
+`sensor.workshop_ams_slot_1`. The card fills with the filament's colour and shows what is
+left as a ring with the percent in the middle. Above the name it shows the kind of filament
+without the brand, such as "PLA Matte", and as the name the colour's, such as "Dark Blue".
+Your own `name` and `label` come first.
+
+```yaml
+type: custom:square-button-card
+entity: sensor.workshop_ams_slot_1
+```
+
+Text, ring and icon are black or white, whichever stands out more against the filament's
+colour. A filament of several colours fills the card with all of them; where neither black
+nor white reads well on all of them, the text gets an outline in the other one. While the
+AMS does not know what is left, the card shows the sensor's icon in place of the ring. An
+empty slot is a card as for any sensor.
+
+The card knows such a sensor by its attributes: a `color`, a `remain` and the id of a tray
+or a filament. Switch off **Picture over the whole card** for the usual sensor card.
+
 ### From the keyboard
 
 Move to a card with Tab and press Enter or Space for a tap. A card that does nothing on any
@@ -202,7 +226,7 @@ names in the tables are the YAML names.
 | `variant` | Style | `default`: inverted when on. `alarm`: red when on, for alarm flags. `neutral`: never inverted, for scenes, scripts and links. `icon`: never inverted, the icon turns the accent colour when on. | `default` |
 | `show_state` | Show the state instead of the name | The name line shows the state, such as "Cleaning". | Off |
 | `timer_ring` | Countdown ring | Timers only: the ring with the minutes left in place of the icon. Switch it off to keep the icon. | On |
-| `show_picture` | Picture over the whole card | Media players and cameras only: the cover art or the camera's picture fills the card, see [Cover art and camera pictures](#cover-art-and-camera-pictures). Switch it off to keep the icon. | On |
+| `show_picture` | Picture over the whole card | Media players, cameras and spools of filament only: the cover art, the camera's picture or the filament's colour fills the card, see [Cover art and camera pictures](#cover-art-and-camera-pictures) and [Filament of a 3D printer](#filament-of-a-3d-printer). Switch it off to keep the icon. | On |
 
 ### Interactions
 

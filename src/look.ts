@@ -5,6 +5,7 @@ import { actionFor, changesSomething, hasAction } from "./actions";
 import { allMatch, matches } from "./conditions";
 import { GESTURES, parseSeconds } from "./config";
 import { coverOf, type Cover } from "./cover";
+import { filamentOf, type Filament } from "./filament";
 import {
   ACTIVE_STATES,
   brightnessPercent,
@@ -23,9 +24,11 @@ import type { HassEntity, HomeAssistant, SquareButtonCardConfig } from "./types"
  * inverted card's, "accent" the same accent on a card that stays as it is
  * (`variant: icon`). "plain" is a card that changes something, "status" one
  * that only shows: both are drawn in Home Assistant's grey for off. "action"
- * is the blue of a button, scene or script.
+ * is the blue of a button, scene or script. "ink" is the black or white that
+ * reads on a filament's colour.
  */
-export type IconColors = "on" | "accent" | "plain" | "action" | "status" | "unavailable" | "alarm";
+export type IconColors =
+  "on" | "accent" | "plain" | "action" | "status" | "unavailable" | "alarm" | "ink";
 
 /** The card's background: as usual, inverted when on, red for an alarm. */
 export type Appearance = "normal" | "inverted" | "alarm";
@@ -56,6 +59,8 @@ export interface Look {
   timer?: TimerView;
   /** The picture over the whole card: cover art, a camera's stream or still image. */
   cover?: Cover;
+  /** A spool of filament: its colour fills the card, the part left is a ring. */
+  filament?: Filament;
   /**
    * The dark shade at the foot of a cover, under the text: only when the card
    * has a name or a label to read.
@@ -162,11 +167,14 @@ export function computeLook(
     config.disabled_when.length > 0 &&
     allMatch(hass, config.disabled_when, entityId);
   const variant = config.variant ?? "default";
+  const filament = filamentOf(config, stateObj);
 
   // `neutral` and `icon` never invert; `icon` shows "on" in the icon alone.
+  // A filament's card keeps the filament's colour.
+  const turns = active && filament === undefined;
   let appearance: Appearance = "normal";
-  if (active && variant === "alarm") appearance = "alarm";
-  else if (active && variant === "default") appearance = "inverted";
+  if (turns && variant === "alarm") appearance = "alarm";
+  else if (turns && variant === "default") appearance = "inverted";
 
   // A card that only shows something (details, another view, a link, or
   // nothing) is grey. A button, scene or script has no state of its own: it is
@@ -174,6 +182,7 @@ export function computeLook(
   const actions = GESTURES.map((gesture) => actionFor(config, gesture, stateObj));
   let colors: IconColors;
   if (unavailable) colors = "unavailable";
+  else if (filament) colors = "ink";
   else if (appearance === "alarm") colors = "alarm";
   else if (appearance === "inverted") colors = "on";
   else if (active && variant === "icon") colors = "accent";
@@ -190,8 +199,9 @@ export function computeLook(
 
   const friendly = stateObj?.attributes.friendly_name ?? entityId ?? "";
   const stateText = stateObj ? hass.formatEntityState(stateObj) : "";
-  let name = config.name ?? friendly;
-  let label = "";
+  // A filament is named after its colour, under its kind: "PLA Matte", "Dark Blue".
+  let name = config.name ?? filament?.colorName ?? friendly;
+  let label = filament?.kind ?? "";
   if (kind === "presence") {
     label = name;
     name = stateText;
@@ -224,6 +234,7 @@ export function computeLook(
     spinS: spinOf(hass, config, entityId),
     timer,
     cover,
+    filament,
     shade: cover !== undefined && (name !== "" || label !== ""),
     name,
     label,

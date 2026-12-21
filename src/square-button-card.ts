@@ -5,6 +5,7 @@ import { actionFor, hasAction, mayRun, POPUP_ACTION } from "./actions";
 import { configProblem, GESTURES } from "./config";
 import { msToNextStill, type Cover } from "./cover";
 import { debugText } from "./debug";
+import { formatPercent } from "./format";
 import { EDITOR_TAG, loadForm } from "./editor-element";
 import { Gestures } from "./gestures";
 import { GRID_OPTIONS, hasFixedRows } from "./grid";
@@ -258,8 +259,27 @@ export class SquareButtonCard extends LitElement {
     `;
   }
 
+  /** The part of a spool left: a ring like the timer's, with the percent in the middle. */
+  private _renderRemain(remain: number) {
+    return html`
+      <svg class="ring remain" viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="track" cx="50" cy="50" r="44" />
+        <circle
+          class="left"
+          cx="50"
+          cy="50"
+          r="44"
+          pathLength="100"
+          style=${`stroke-dashoffset: ${String(100 - remain)}`}
+        />
+      </svg>
+      <div class="percent" aria-hidden="true">${remain}</div>
+    `;
+  }
+
   private _renderIcon(look: Look) {
     if (look.timer) return this._renderRing(look, look.timer);
+    if (look.filament?.remain !== undefined) return this._renderRemain(look.filament.remain);
     const spin = look.spinS === undefined ? "" : `--sbc-spin: ${String(look.spinS)}s`;
     let content;
     if (look.picture) {
@@ -347,18 +367,25 @@ export class SquareButtonCard extends LitElement {
     // Off for assistive technology only while a tap, which is what they press, does nothing.
     const offForTap = look.blocked && !mayRun(this._actionFor("tap"), look);
     const cover = this._coverOf(look);
+    const filament = look.filament;
     const classes = [
       look.appearance,
       cover ? "covered" : "",
+      filament ? "filament" : "",
+      filament?.halo ? "halo" : "",
       look.disabled ? "disabled" : "",
       look.unavailable ? "unavailable" : "",
       interactive ? "" : "blocked",
     ].join(" ");
-    const ariaLabel = [look.label, look.name].filter(Boolean).join(", ");
+    const remain =
+      filament?.remain === undefined ? "" : formatPercent(filament.remain, this.hass?.language);
+    const ariaLabel = [look.label, look.name, remain].filter(Boolean).join(", ");
 
     return html`
       <ha-card
         class=${classes}
+        data-ink=${filament?.ink ?? nothing}
+        style=${filament ? `--sbc-filament: ${filament.background}` : nothing}
         role=${interactive ? "button" : nothing}
         tabindex=${interactive ? "0" : nothing}
         aria-label=${ariaLabel || nothing}

@@ -89,6 +89,124 @@ template:
           target:
             entity_id: input_boolean.plain_lamp_power
 
+  # AMS slots of a 3D printer, with the attributes of the Bambu Lab
+  # integration: a filament fills its card with its colour. Slot 5 does not
+  # know what is left, slot 6 has two colours, slot 7 is empty.
+  - sensor:
+      - name: Workshop AMS slot 1
+        unique_id: workshop_ams_slot_1
+        state: "Bambu PLA Matte"
+        icon: mdi:printer-3d-nozzle
+        attributes:
+          slot: "{{ 1 }}"
+          color: "#042F56FF"
+          color_name: "Dark Blue"
+          name: "Bambu PLA Matte"
+          type: PLA
+          filament_id: GFA01
+          tray_uuid: "00000000000000000000000000000001"
+          empty: "{{ false }}"
+          remain: "{{ 68 }}"
+          remain_enabled: "{{ true }}"
+  - sensor:
+      - name: Workshop AMS slot 2
+        unique_id: workshop_ams_slot_2
+        state: "Bambu PLA Basic"
+        icon: mdi:printer-3d-nozzle
+        attributes:
+          slot: "{{ 2 }}"
+          color: "#8E9089FF"
+          color_name: "Gray"
+          name: "Bambu PLA Basic"
+          type: PLA
+          filament_id: GFA02
+          tray_uuid: "00000000000000000000000000000002"
+          empty: "{{ false }}"
+          remain: "{{ 5 }}"
+          remain_enabled: "{{ true }}"
+  - sensor:
+      - name: Workshop AMS slot 3
+        unique_id: workshop_ams_slot_3
+        state: "Bambu PLA Matte"
+        icon: mdi:printer-3d-nozzle
+        attributes:
+          slot: "{{ 3 }}"
+          color: "#000000FF"
+          color_name: "Charcoal"
+          name: "Bambu PLA Matte"
+          type: PLA
+          filament_id: GFA03
+          tray_uuid: "00000000000000000000000000000003"
+          empty: "{{ false }}"
+          remain: "{{ 94 }}"
+          remain_enabled: "{{ true }}"
+  - sensor:
+      - name: Workshop AMS slot 4
+        unique_id: workshop_ams_slot_4
+        state: "Bambu PLA Basic"
+        icon: mdi:printer-3d-nozzle
+        attributes:
+          slot: "{{ 4 }}"
+          color: "#FFFFFFFF"
+          color_name: "Jade White"
+          name: "Bambu PLA Basic"
+          type: PLA
+          filament_id: GFA04
+          tray_uuid: "00000000000000000000000000000004"
+          empty: "{{ false }}"
+          remain: "{{ 27 }}"
+          remain_enabled: "{{ true }}"
+  - sensor:
+      - name: Workshop AMS slot 5
+        unique_id: workshop_ams_slot_5
+        state: "Bambu PLA Silk"
+        icon: mdi:printer-3d-nozzle
+        attributes:
+          slot: "{{ 5 }}"
+          color: "#F4EE2AFF"
+          color_name: "Gold"
+          name: "Bambu PLA Silk"
+          type: PLA
+          filament_id: GFA05
+          tray_uuid: "00000000000000000000000000000005"
+          empty: "{{ false }}"
+          remain: "{{ -1 }}"
+          remain_enabled: "{{ true }}"
+          cols: "{{ [] }}"
+  - sensor:
+      - name: Workshop AMS slot 6
+        unique_id: workshop_ams_slot_6
+        state: "Bambu PLA Silk Multi-Color"
+        icon: mdi:printer-3d-nozzle
+        attributes:
+          slot: "{{ 6 }}"
+          color: "#FFFFFFFF"
+          color_name: "Black-White"
+          name: "Bambu PLA Silk Multi-Color"
+          type: PLA
+          filament_id: GFA06
+          tray_uuid: "00000000000000000000000000000006"
+          empty: "{{ false }}"
+          remain: "{{ 50 }}"
+          remain_enabled: "{{ true }}"
+          cols: "{{ ['#FFFFFFFF', '#000000FF'] }}"
+  - sensor:
+      - name: Workshop AMS slot 7
+        unique_id: workshop_ams_slot_7
+        state: "Empty"
+        icon: mdi:printer-3d-nozzle
+        attributes:
+          slot: "{{ 7 }}"
+          color: "#00000000"
+          color_name: ""
+          name: ""
+          type: PLA
+          filament_id: GFA07
+          tray_uuid: "00000000000000000000000000000007"
+          empty: "{{ true }}"
+          remain: "{{ 0 }}"
+          remain_enabled: "{{ true }}"
+
 # A light group of dimmable lights and one without brightness: its brightness
 # is the average of the dimmable ones that are on (info: count).
 light:

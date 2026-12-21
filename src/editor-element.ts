@@ -84,7 +84,7 @@ export class SquareButtonCardEditor extends LitElement {
     const context = this._context();
     const custom = holdChoice(this._config?.hold_action, context) === "custom";
     const blank = this._config?.blank === true;
-    const key = `${language ?? ""}|${domainOf(entity || undefined)}|${String(context.dimmable)}|${String(custom)}|${String(blank)}`;
+    const key = `${language ?? ""}|${domainOf(entity || undefined)}|${String(context.dimmable)}|${String(context.filament)}|${String(custom)}|${String(blank)}`;
     if (this._form?.key !== key) {
       this._form = {
         key,

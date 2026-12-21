@@ -11,7 +11,7 @@ import {
   toFormData,
   type FormSchema,
 } from "../src/editor";
-import { card, entity, PORCH_CAM, SOFA_ON, WALKMAN } from "./fixtures";
+import { card, entity, PORCH_CAM, SOFA_ON, SPOOL, WALKMAN } from "./fixtures";
 
 const flat = (schema: readonly FormSchema[]): FormSchema[] =>
   schema.flatMap((item) => (item.schema ? flat(item.schema) : [item]));
@@ -130,6 +130,19 @@ describe("fromFormData", () => {
     ).toEqual({ entity: "light.a", show_picture: false });
   });
 
+  it("keeps the picture switch for a spool of filament, which is a sensor", () => {
+    const spool = formContext(SPOOL.entity_id, SPOOL);
+    expect(
+      fromFormData({ entity: SPOOL.entity_id, show_picture: false }, undefined, spool),
+    ).toEqual({
+      entity: SPOOL.entity_id,
+      show_picture: false,
+    });
+    expect(fromFormData({ entity: "sensor.power", show_picture: false })).toEqual({
+      entity: "sensor.power",
+    });
+  });
+
   it("keeps the line above the name for a light only", () => {
     expect(fromFormData({ entity: "light.all", info: "count" })).toEqual({
       entity: "light.all",
@@ -215,12 +228,15 @@ describe("formContext", () => {
       dimmable: true,
       defaultHold: "dimmer",
       customHold: false,
+      filament: false,
     });
     expect(formContext("media_player.walkman", WALKMAN, true)).toEqual({
       dimmable: false,
       defaultHold: "info",
       customHold: true,
+      filament: false,
     });
+    expect(formContext(SPOOL.entity_id, SPOOL).filament).toBe(true);
     expect(formContext("camera.porch", PORCH_CAM).defaultHold).toBe("none");
     expect(formContext(undefined, undefined).defaultHold).toBe("none");
   });
@@ -326,9 +342,13 @@ describe("configSchema", () => {
     };
     expect(display("media_player.tv")).toEqual(["label", "variant", "show_state", "show_picture"]);
     expect(display("camera.porch")).toContain("show_picture");
-    for (const entity of ["light.a", "person.alex", "timer.pause", ""]) {
+    for (const entity of ["light.a", "person.alex", "timer.pause", "sensor.power", ""]) {
       expect(display(entity)).not.toContain("show_picture");
     }
+    const spool = configSchema("en", SPOOL.entity_id, formContext(SPOOL.entity_id, SPOOL));
+    expect(names(spool.find((item) => item.title === "Display")?.schema ?? [])).toContain(
+      "show_picture",
+    );
   });
 
   it("offers the ring switch only for a timer", () => {

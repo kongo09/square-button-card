@@ -20,6 +20,7 @@ import {
   ROBIN,
   SOFA_OFF,
   SOFA_ON,
+  SPOOL,
   TV,
   WALKMAN,
   withStates,
@@ -675,6 +676,53 @@ describe("the icon variant", () => {
     expect(haCard(card).className.trim()).toBe("normal");
     expect(haCard(card).getAttribute("aria-pressed")).toBe("true");
     expect(q(card, ".icon-cell")?.dataset.colors).toBe("accent");
+  });
+});
+
+describe("a spool of filament", () => {
+  it("fills the card with its colour, and shows the part left as a ring", async () => {
+    const card = await mount({ entity: SPOOL.entity_id }, makeHass([SPOOL]));
+    const box = haCard(card);
+    expect(box.classList.contains("filament")).toBe(true);
+    expect(box.dataset.ink).toBe("light");
+    expect(box.getAttribute("style")).toBe("--sbc-filament: #042F56");
+    expect(q(card, ".icon-cell .ring.remain .left")?.getAttribute("style")).toBe(
+      "stroke-dashoffset: 32",
+    );
+    expect(text(card, ".percent")).toBe("68");
+    expect(text(card, ".label")).toBe("PLA Matte");
+    expect(text(card, ".name")).toBe("Dark Blue");
+    expect(box.getAttribute("aria-label")).toBe("PLA Matte, Dark Blue, 68%");
+    expect(box.classList.contains("halo")).toBe(false);
+  });
+
+  it("a gradient from white to black: the ink gets a halo", async () => {
+    const panda = entity(SPOOL.entity_id, SPOOL.state, {
+      ...SPOOL.attributes,
+      cols: ["#FFFFFFFF", "#000000FF"],
+    });
+    const card = await mount({ entity: SPOOL.entity_id }, makeHass([panda]));
+    expect(haCard(card).classList.contains("halo")).toBe(true);
+    expect(haCard(card).getAttribute("style")).toBe(
+      "--sbc-filament: linear-gradient(135deg, #FFFFFF, #000000)",
+    );
+  });
+
+  it("the part left unknown: the sensor's icon, in the ink", async () => {
+    const unknown = entity(SPOOL.entity_id, SPOOL.state, { ...SPOOL.attributes, remain: -1 });
+    const card = await mount({ entity: SPOOL.entity_id }, makeHass([unknown]));
+    expect(q(card, ".ring")).toBeNull();
+    expect(q(card, ".icon-cell .icon")?.dataset.colors).toBe("ink");
+    expect(haCard(card).getAttribute("aria-label")).toBe("PLA Matte, Dark Blue");
+  });
+
+  it("an empty slot: the usual card, without the filament's colour", async () => {
+    const empty = entity(SPOOL.entity_id, "Empty", { ...SPOOL.attributes, empty: true });
+    const card = await mount({ entity: SPOOL.entity_id }, makeHass([empty]));
+    const box = haCard(card);
+    expect(box.classList.contains("filament")).toBe(false);
+    expect(box.hasAttribute("style")).toBe(false);
+    expect(box.hasAttribute("data-ink")).toBe(false);
   });
 });
 

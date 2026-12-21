@@ -73,6 +73,38 @@ export const cardStyles = css`
     background: var(--sbc-alarm);
   }
 
+  /*
+   * A spool of filament: its colour fills the card. Text, ring and icon take
+   * the black or white with the higher contrast on that colour.
+   */
+  ha-card.filament {
+    --ha-card-background: var(--sbc-filament);
+    background: var(--sbc-filament);
+    color: var(--sbc-ink);
+  }
+  ha-card.filament[data-ink="light"] {
+    --sbc-ink: #fff;
+    --ha-ripple-color: white;
+  }
+  ha-card.filament[data-ink="dark"] {
+    --sbc-ink: #000;
+    --sbc-halo: rgba(255, 255, 255, 0.8);
+  }
+  ha-card.filament[data-ink="light"] {
+    --sbc-halo: rgba(0, 0, 0, 0.8);
+  }
+  /* A gradient on which no ink reads everywhere: an outline in the other colour. */
+  ha-card.filament.halo .label,
+  ha-card.filament.halo .name,
+  ha-card.filament.halo .percent {
+    text-shadow:
+      0 0 2px var(--sbc-halo),
+      0 0 4px var(--sbc-halo);
+  }
+  ha-card.filament.halo .icon-cell {
+    filter: drop-shadow(0 0 2px var(--sbc-halo));
+  }
+
   ha-card.blocked {
     cursor: default;
   }
@@ -167,6 +199,10 @@ export const cardStyles = css`
     --icon-primary-color: var(--state-inactive-color);
     --icon-secondary-color: var(--state-inactive-color);
   }
+  [data-colors="ink"] {
+    --icon-primary-color: var(--sbc-ink);
+    --icon-secondary-color: var(--sbc-ink);
+  }
   [data-colors="unavailable"] {
     --icon-primary-color: var(--state-unavailable-color, var(--disabled-text-color));
     --icon-secondary-color: var(--state-unavailable-color, var(--disabled-text-color));
@@ -220,6 +256,14 @@ export const cardStyles = css`
     opacity: 0.5;
   }
 
+  /* What is left of a spool, in the ink; the track stronger than a timer's, to read on colour. */
+  .ring.remain .track {
+    opacity: 0.3;
+  }
+  .ring.remain .left {
+    stroke: var(--sbc-ink);
+  }
+
   @keyframes drain {
     from {
       stroke-dashoffset: 0;
@@ -229,7 +273,8 @@ export const cardStyles = css`
     }
   }
 
-  .minutes {
+  .minutes,
+  .percent {
     position: absolute;
     inset: 0;
     display: flex;
@@ -243,6 +288,10 @@ export const cardStyles = css`
 
   ha-card.alarm .minutes {
     color: var(--primary-text-color);
+  }
+
+  .percent {
+    color: var(--sbc-ink);
   }
 
   .label,

@@ -23,6 +23,7 @@ import {
   ROBIN,
   SOFA_OFF,
   SOFA_ON,
+  SPOOL,
   TV,
   VACUUM,
   WALKMAN,
@@ -225,6 +226,49 @@ describe("icon variant: only the icon shows on", () => {
       appearance: "normal",
       colors: "accent",
       timer: { mode: "active" },
+    });
+  });
+});
+
+describe("a spool of filament", () => {
+  const spoolHass = makeHass([SPOOL, SOFA_ON]);
+  const id = SPOOL.entity_id;
+
+  it("named after its colour, under its kind, in the ink of the filament", () => {
+    expect(look({ entity: id }, spoolHass)).toMatchObject({
+      appearance: "normal",
+      colors: "ink",
+      label: "PLA Matte",
+      name: "Dark Blue",
+      filament: { background: "#042F56", ink: "light", remain: 68 },
+    });
+  });
+
+  it("its own name and label win", () => {
+    expect(look({ entity: id, name: "Slot 1", label: "AMS" }, spoolHass)).toMatchObject({
+      name: "Slot 1",
+      label: "AMS",
+    });
+  });
+
+  it("stays in the filament's colour when on", () => {
+    const on = look({ entity: id, active: [{ entity: "light.sofa", state: "on" }] }, spoolHass);
+    expect(on).toMatchObject({ active: true, appearance: "normal", colors: "ink" });
+    const alarm = {
+      entity: id,
+      variant: "alarm" as const,
+      active: [{ entity: "light.sofa", state: "on" }],
+    };
+    expect(look(alarm, spoolHass).appearance).toBe("normal");
+  });
+
+  it("an empty slot is a usual sensor card", () => {
+    const empty = entity(id, "Empty", { ...SPOOL.attributes, empty: true });
+    expect(look({ entity: id }, makeHass([empty]))).toMatchObject({
+      filament: undefined,
+      name: "Workshop AMS Slot 1",
+      label: "",
+      colors: "status",
     });
   });
 });

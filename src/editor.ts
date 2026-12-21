@@ -10,6 +10,7 @@ import { defaultAction, POPUP_ACTION } from "./actions";
 import { configProblem, LIGHT_INFOS, VARIANTS } from "./config";
 import { PICTURE_DOMAINS } from "./cover";
 import { domainOf, hasBrightness } from "./domain";
+import { isFilament } from "./filament";
 import { localize, pageLanguage, type StringKey } from "./localize";
 import type { ActionConfig, HassEntity, SquareButtonCardConfig, Value } from "./types";
 
@@ -85,7 +86,13 @@ export interface FormContext {
   defaultHold?: HoldChoice;
   /** "Custom action" was chosen, perhaps before an action was set. */
   customHold?: boolean;
+  /** The entity is a spool of filament, whose colour fills the card as a picture does. */
+  filament?: boolean;
 }
+
+/** Whether the card can show a picture: cover art, a camera's, a filament's colour. */
+const hasPicture = (domain: string, context: FormContext): boolean =>
+  PICTURE_DOMAINS.includes(domain) || context.filament === true;
 
 /** The choice that stands for the entity's own hold action. */
 const defaultHoldOf = (context: FormContext): HoldChoice =>
@@ -130,7 +137,7 @@ export function formContext(
 ): FormContext {
   const dimmable = hasBrightness(stateObj);
   const defaultHold = holdChoice(defaultAction("hold", entity, stateObj), { dimmable });
-  return { dimmable, defaultHold, customHold };
+  return { dimmable, defaultHold, customHold, filament: isFilament(stateObj) };
 }
 
 const toList = (value: Value | Value[] | undefined): string[] | undefined =>
@@ -208,7 +215,9 @@ export function fromFormData(
       config[key] = "";
       continue;
     }
-    if (key in ONLY_FOR && !ONLY_FOR[key]?.includes(domain)) {
+    const offered =
+      key === "show_picture" ? hasPicture(domain, context) : ONLY_FOR[key]?.includes(domain);
+    if (key in ONLY_FOR && !offered) {
       if (before[key] !== undefined) config[key] = before[key];
       continue;
     }
@@ -297,7 +306,7 @@ export function configSchema(
     { name: "show_state", selector: { boolean: {} } },
   ];
   if (domain === "timer") display.push({ name: "timer_ring", selector: { boolean: {} } });
-  if (PICTURE_DOMAINS.includes(domain)) {
+  if (hasPicture(domain, context)) {
     display.push({ name: "show_picture", selector: { boolean: {} } });
   }
   const holds = HOLD_CHOICES.filter((value) => value !== "dimmer" || context.dimmable).map(
