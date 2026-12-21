@@ -4,7 +4,7 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
-## Unreleased
+## 0.6.0
 
 - Added: `name` and `label` can take a value from Home Assistant, such as
   `{ attribute: filament_name }` of the card's entity or `{ entity: sensor.x }`.
