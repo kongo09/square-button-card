@@ -4,7 +4,7 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
-## Unreleased
+## 0.9.0
 
 - Added: `icon_position: right` puts the icon at the top right instead of the top left,
   and with it the ring that can take its place, such as a timer's or a spool's. Label and
