@@ -9,6 +9,7 @@ import { filamentOf, type Filament } from "./filament";
 import {
   ACTIVE_STATES,
   brightnessPercent,
+  READING_DOMAINS,
   domainOf,
   groupMembers,
   kindOf,
@@ -125,19 +126,30 @@ function spinOf(
 }
 
 /**
- * The line above a light's name, as `info` says; undefined for an entity that
- * is no light, and for a value the light does not have.
+ * The line above the name, as `info` says, for a light or a sensor; undefined
+ * for other entities, and for a value the entity does not have. A sensor shows
+ * its state by default, unless the card shows it already: in the name line
+ * (`show_state`) or as a ring. `info: state` shows it anyway.
  */
-function lightInfo(
+function infoLine(
   hass: HomeAssistant,
   config: SquareButtonCardConfig,
   stateObj: HassEntity | undefined,
+  shownElsewhere: boolean,
 ): string | undefined {
-  if (!stateObj || domainOf(stateObj.entity_id) !== "light") return undefined;
-  switch (config.info ?? "brightness") {
+  if (!stateObj) return undefined;
+  const domain = domainOf(stateObj.entity_id);
+  const reading = READING_DOMAINS.has(domain);
+  if (domain !== "light" && !reading) return undefined;
+  switch (config.info ?? (reading ? "state" : "brightness")) {
     case "none":
       return "";
+    case "state":
+      return config.info === undefined && shownElsewhere
+        ? undefined
+        : hass.formatEntityState(stateObj);
     case "count": {
+      if (domain !== "light") return undefined;
       const members = groupMembers(stateObj);
       if (members === undefined || stateObj.state === "unavailable") return undefined;
       const on = members.filter((id) => hass.states[id]?.state === "on").length;
@@ -147,6 +159,7 @@ function lightInfo(
       });
     }
     default: {
+      if (domain !== "light") return undefined;
       const percent = brightnessPercent(stateObj);
       return percent === undefined ? undefined : formatPercent(percent, hass.language);
     }
@@ -214,7 +227,14 @@ export function computeLook(
   } else if (config.show_state) {
     name = stateText;
   }
-  const info = lightInfo(hass, config, stateObj);
+  const ring = config.ring
+    ? ringOf(hass, config.ring, entityId)
+    : filament?.remain === undefined
+      ? undefined
+      : percentRing(filament.remain, hass.language);
+  // A spool's state is its kind of filament, already in the label.
+  const shownElsewhere = config.show_state === true || ring !== undefined || filament !== undefined;
+  const info = infoLine(hass, config, stateObj, shownElsewhere);
   if (info !== undefined) label = info;
   if (config.label !== undefined) label = textOf(hass, config.label, entityId);
   name = trimmedOrEmpty(name);
@@ -223,11 +243,6 @@ export function computeLook(
 
   const timer =
     kind === "timer" && config.timer_ring !== false ? timerView(stateObj, nowMs) : undefined;
-  const ring = config.ring
-    ? ringOf(hass, config.ring, entityId)
-    : filament?.remain === undefined
-      ? undefined
-      : percentRing(filament.remain, hass.language);
   const blink =
     config.blink && config.blink.length > 0
       ? allMatch(hass, config.blink, entityId)

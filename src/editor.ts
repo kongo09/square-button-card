@@ -7,9 +7,9 @@
 // single value stays a single value, so hand-written YAML is kept as it was.
 
 import { defaultAction, POPUP_ACTION } from "./actions";
-import { configProblem, LIGHT_INFOS, VARIANTS } from "./config";
+import { configProblem, VARIANTS } from "./config";
 import { PICTURE_DOMAINS } from "./cover";
-import { domainOf, hasBrightness } from "./domain";
+import { domainOf, hasBrightness, PRESENCE_DOMAINS, READING_DOMAINS } from "./domain";
 import { isFilament } from "./filament";
 import { localize, pageLanguage, type StringKey } from "./localize";
 import type { ActionConfig, HassEntity, SquareButtonCardConfig, Value } from "./types";
@@ -31,12 +31,12 @@ type ListOption = (typeof LIST_OPTIONS)[number];
 
 /** The options whose label and helper text come from the card's own strings. */
 const OWN_LABELS = new Set([
+  "label_choice",
   "label",
   "variant",
   "show_state",
   "timer_ring",
   "show_picture",
-  "info",
   "hold",
   "debug",
   "blank",
@@ -51,16 +51,87 @@ const FORM_DEFAULTS: Record<string, unknown> = {
   variant: "default",
   timer_ring: true,
   show_picture: true,
-  info: "brightness",
   blank: false,
 };
 
 /** Options the form offers for some domains only. */
 const ONLY_FOR: Record<string, readonly string[]> = {
   timer_ring: ["timer"],
-  info: ["light"],
   show_picture: PICTURE_DOMAINS,
 };
+
+/**
+ * What the label, the line above the name, shows, as the form offers it. In
+ * the config this is `label` and `info`. "auto" is what the card shows by
+ * itself: a light's brightness, a sensor's state, a spool's kind of filament,
+ * a person's name. "text" shows a field for a text of one's own.
+ */
+export const LABEL_CHOICES = ["auto", "count", "text", "none"] as const;
+export type LabelChoice = (typeof LABEL_CHOICES)[number];
+
+/** What "auto" shows for a domain; undefined where the label is empty by itself. */
+function autoLabel(
+  domain: string,
+  context: FormContext,
+): "brightness" | "kind" | "state" | "name" | undefined {
+  if (domain === "light") return "brightness";
+  if (context.filament) return "kind";
+  if (READING_DOMAINS.has(domain)) return "state";
+  return PRESENCE_DOMAINS.has(domain) ? "name" : undefined;
+}
+
+/** The label choices for a domain, the one the card makes by itself first. */
+function labelChoicesFor(domain: string, context: FormContext): readonly LabelChoice[] {
+  if (domain === "light") return LABEL_CHOICES;
+  return autoLabel(domain, context) === undefined ? ["none", "text"] : ["auto", "text", "none"];
+}
+
+/** The label choice the form shows for a config. */
+export function labelChoice(
+  config: Pick<SquareButtonCardConfig, "label" | "info">,
+  domain: string,
+  context: FormContext,
+): LabelChoice {
+  if (context.customLabel) return "text";
+  if (typeof config.label === "string") return config.label === "" ? "none" : "text";
+  if (config.info === "none") return "none";
+  if (config.info === "count" && domain === "light") return "count";
+  return labelChoicesFor(domain, context)[0] ?? "none";
+}
+
+/**
+ * The label and info for the form's choice. A choice left as it was keeps
+ * what the config had, so hand-written YAML stays; a choice the domain does
+ * not offer, left in the form after picking another entity, is its default.
+ */
+function labelOf(
+  data: Record<string, unknown>,
+  before: Record<string, unknown>,
+  domain: string,
+  context: FormContext,
+): Pick<SquareButtonCardConfig, "label" | "info"> {
+  const offered = labelChoicesFor(domain, context);
+  const picked = data.label_choice as LabelChoice;
+  const choice = offered.includes(picked) ? picked : offered[0];
+  const previous = labelChoice(before, domain, { ...context, customLabel: false });
+  const keep = (value: unknown) => (typeof value === "string" ? value : undefined);
+  const info = keep(before.info) as SquareButtonCardConfig["info"];
+  switch (choice) {
+    case "text": {
+      const text = keep(data.label);
+      return text ? { label: text } : {};
+    }
+    case "count":
+      return { info: "count" };
+    case "none":
+      if (previous !== "none") return offered[0] === "none" ? {} : { label: "" };
+      break;
+    default:
+      if (previous !== choice) return {};
+  }
+  const label = keep(before.label);
+  return { ...(label === undefined ? {} : { label }), ...(info ? { info } : {}) };
+}
 
 /**
  * What a hold does, as the form offers it. Each choice but "custom" is one
@@ -88,6 +159,8 @@ export interface FormContext {
   customHold?: boolean;
   /** The entity is a spool of filament, whose colour fills the card as a picture does. */
   filament?: boolean;
+  /** "Your own text" was chosen for the label, perhaps before a text was typed. */
+  customLabel?: boolean;
 }
 
 /** Whether the card can show a picture: cover art, a camera's, a filament's colour. */
@@ -134,10 +207,11 @@ export function formContext(
   entity: string | undefined,
   stateObj: HassEntity | undefined,
   customHold = false,
+  customLabel = false,
 ): FormContext {
   const dimmable = hasBrightness(stateObj);
   const defaultHold = holdChoice(defaultAction("hold", entity, stateObj), { dimmable });
-  return { dimmable, defaultHold, customHold, filament: isFilament(stateObj) };
+  return { dimmable, defaultHold, customHold, customLabel, filament: isFilament(stateObj) };
 }
 
 const toList = (value: Value | Value[] | undefined): string[] | undefined =>
@@ -178,6 +252,7 @@ export function toFormData(
   const data: Record<string, unknown> = {
     ...FORM_DEFAULTS,
     ...config,
+    label_choice: labelChoice(config, domainOf(config.entity || undefined), context),
     hold: holdChoice(config.hold_action, context),
   };
   for (const option of LIST_OPTIONS) {
@@ -191,10 +266,9 @@ export function toFormData(
 
 /**
  * The form's data as a config: empty texts, empty lists and defaults left out.
- * An empty label that the previous config had on purpose (it hides the
- * automatic label) stays, and so does a default it wrote out. An option of
- * another domain keeps the value the config had. The hold choice becomes the
- * hold action.
+ * A default the previous config wrote out stays. An option of another domain
+ * keeps the value the config had. The hold choice becomes the hold action, the
+ * label choice the label and info.
  */
 export function fromFormData(
   data: Record<string, unknown>,
@@ -209,10 +283,13 @@ export function fromFormData(
       ? data.hold_action
       : holdActionOf(data.hold as HoldChoice, data.hold_action, before.hold_action, context);
   if (hold !== undefined) config.hold_action = hold;
+  const label =
+    data.label_choice === undefined ? undefined : labelOf(data, before, domain, context);
   for (const [key, value] of Object.entries(data)) {
-    if (key === "hold" || key === "hold_action") continue;
-    if (key === "label" && value === "" && before.label === "") {
-      config[key] = "";
+    if (key === "hold" || key === "hold_action" || key === "label_choice") continue;
+    if (label && (key === "label" || key === "info")) {
+      // Where the label stood, so the YAML keeps its order.
+      if (key === "label") Object.assign(config, label);
       continue;
     }
     const offered =
@@ -230,6 +307,7 @@ export function fromFormData(
     }
     config[key] = value;
   }
+  if (label && !("label" in data)) Object.assign(config, label);
   return config as unknown as SquareButtonCardConfig;
 }
 
@@ -302,11 +380,20 @@ export function configSchema(
     value,
     label: t(`editor.variant.${value}`),
   }));
-  const infos = LIGHT_INFOS.map((value) => ({ value, label: t(`editor.info.${value}`) }));
+  const auto = autoLabel(domain, context) ?? "none";
+  const labels = labelChoicesFor(domain, context).map((value) => ({
+    value,
+    label: t(`editor.label_choice.${value === "auto" ? auto : value}`),
+  }));
   const display: FormSchema[] = [
-    { name: "label", selector: { text: {} } },
-    ...(domain === "light"
-      ? [{ name: "info", selector: { select: { mode: "dropdown", options: infos } } }]
+    // Required: there is always a choice, so no clear button.
+    {
+      name: "label_choice",
+      required: true,
+      selector: { select: { mode: "dropdown", options: labels } },
+    },
+    ...(labelChoice({}, domain, context) === "text"
+      ? [{ name: "label", selector: { text: {} } }]
       : []),
     { name: "variant", selector: { select: { mode: "dropdown", options: variants } } },
     { name: "show_state", selector: { boolean: {} } },
@@ -398,11 +485,10 @@ export function computeHelper(
 }
 
 const HELPERS = new Set([
-  "editor.label.helper",
+  "editor.label_choice.helper",
   "editor.variant.helper",
   "editor.timer_ring.helper",
   "editor.show_picture.helper",
-  "editor.info.helper",
   "editor.hold.helper",
   "editor.active.helper",
   "editor.disabled_when.helper",

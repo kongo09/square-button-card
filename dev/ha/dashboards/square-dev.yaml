@@ -350,6 +350,30 @@ views:
             ring:
               value:
                 entity: sensor.thermostat
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Sensors (their state above the name)
+          - type: custom:square-button-card
+            entity: sensor.outside_temperature
+          - type: custom:square-button-card
+            entity: sensor.outside_humidity
+          - type: custom:square-button-card
+            entity: binary_sensor.basement_floor_wet
+          - type: custom:square-button-card
+            entity: binary_sensor.movement_backyard
+          - type: custom:square-button-card
+            entity: sensor.thermostat
+          - type: custom:square-button-card
+            entity: sensor.sun_next_dawn
+          - type: custom:square-button-card
+            entity: sensor.outside_temperature
+            show_state: true
+          - type: custom:square-button-card
+            entity: sensor.power_consumption
+            name: No line
+            info: none
   - title: Four columns
     path: columns
     type: sections

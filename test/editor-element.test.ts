@@ -73,7 +73,7 @@ describe("editor element", () => {
       show_picture: true,
       blank: false,
       variant: "default",
-      info: "brightness",
+      label_choice: "auto",
       hold: "none",
     });
     expect(form.computeLabel({ name: "variant" })).toBe("Stil");
@@ -140,7 +140,14 @@ describe("editor element", () => {
     });
     document.body.addEventListener("value-changed", (event) => outer.push(event));
 
-    const value = { type: TYPE, entity: "light.sofa", label: "", variant: "default", name: "" };
+    const value = {
+      type: TYPE,
+      entity: "light.sofa",
+      label: "",
+      label_choice: "none",
+      variant: "default",
+      name: "",
+    };
     formOf(editor).dispatchEvent(
       new CustomEvent("value-changed", { detail: { value }, bubbles: true, composed: true }),
     );
@@ -182,6 +189,42 @@ describe("editor element", () => {
     expect(configs.at(-1)?.hold_action).toEqual({ action: "more-info" });
     expect(formOf(editor).data.hold).toBe("info");
     expect(names()).not.toContain("hold_action");
+  });
+
+  it("shows the label's text field for a text of one's own, before one is typed", async () => {
+    const editor = await mount(makeHass([SOFA_ON]));
+    const names = () => flat(formOf(editor).schema).map((item) => item.name);
+    const configs: SquareButtonCardConfig[] = [];
+    editor.addEventListener("config-changed", (event) => {
+      const config = (event as CustomEvent<{ config: SquareButtonCardConfig }>).detail.config;
+      configs.push(config);
+      editor.setConfig(config);
+    });
+    const choose = async (value: Record<string, unknown>) => {
+      formOf(editor).dispatchEvent(
+        new CustomEvent("value-changed", {
+          detail: { value: { ...formOf(editor).data, ...value } },
+        }),
+      );
+      await editor.updateComplete;
+    };
+    expect(names()).not.toContain("label");
+
+    await choose({ label_choice: "text" });
+    expect(configs.at(-1)?.label).toBeUndefined();
+    expect(formOf(editor).data.label_choice).toBe("text");
+    expect(names()).toContain("label");
+
+    await choose({ label: "Reading" });
+    expect(configs.at(-1)?.label).toBe("Reading");
+
+    await choose({ label_choice: "none" });
+    expect(configs.at(-1)?.label).toBe("");
+    expect(names()).not.toContain("label");
+
+    await choose({ label_choice: "count" });
+    expect(configs.at(-1)).toMatchObject({ info: "count" });
+    expect(configs.at(-1)?.label).toBeUndefined();
   });
 
   it("refuses a config the form would damage, so Home Assistant shows YAML", () => {

@@ -26,6 +26,7 @@ Nothing real is switched.
 | A media player | Plays or pauses; opens the details if it can do neither | Opens the details, with every control | Its cover art over the whole card, in grey while it is paused or stopped |
 | A camera | Opens the details | Nothing | Its live picture over the whole card while it streams, else its still image in grey |
 | A spool of filament of a 3D printer, from the Bambu Lab custom integration | Opens the details | Nothing | The filament's colour over the whole card, a ring with the percent left, its kind and its colour's name |
+| A sensor or a binary sensor | Opens the details | Nothing | Its state above the name, such as "15.6 °C" or "Open" |
 | Anything else, such as a vacuum | Opens the details | Nothing | The name |
 | Nothing at all | What you set | What you set | Your name and icon, for a script or a link to another view |
 
@@ -230,8 +231,8 @@ rest you never have to write YAML, but you can: the names in the tables are the 
 
 | Option | In the form | What it does | If you leave it empty |
 |---|---|---|---|
-| `label` | Label | The small line above the name: text, or a value from Home Assistant (YAML only). `label: ""` keeps it empty. | For a light what `info` says, for a person their name |
-| `info` | Line above the name | Lights only. `brightness`: the brightness as Home Assistant reports it. `count`: how many lights of a light group are on, such as "3 of 12". `none`: nothing. | `brightness` |
+| `label` | Label: Your own text | The small line above the name: text, or a value from Home Assistant (YAML only). `label: ""` keeps it empty (Label: Nothing). | What `info` says, for a person their name, for a spool its kind of filament |
+| `info` | Label | What the card puts in the label when you set none. Lights and sensors only. For a light, `brightness`: the brightness as Home Assistant reports it; `count`: how many lights of a light group are on, such as "3 of 12". For a sensor or a binary sensor, `state`: its state, such as "15.6 °C". `none`: nothing. A sensor's state stays out of the label while the card shows it already, with `show_state` or a `ring`; `info: state` shows it anyway. | `brightness` for a light, `state` for a sensor |
 | `variant` | Style | `default`: inverted when on. `alarm`: red when on, for alarm flags. `neutral`: never inverted, for scenes, scripts and links. `icon`: never inverted, the icon turns the accent colour when on. | `default` |
 | `show_state` | Show the state instead of the name | The name line shows the state, such as "Cleaning". | Off |
 | `timer_ring` | Countdown ring | Timers only: the ring with the minutes left in place of the icon. Switch it off to keep the icon. | On |

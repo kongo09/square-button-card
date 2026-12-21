@@ -9,9 +9,13 @@ import {
   formContext,
   fromFormData,
   toFormData,
+  type FormContext,
   type FormSchema,
 } from "../src/editor";
+import type { SquareButtonCardConfig } from "../src/types";
 import { card, entity, PORCH_CAM, SOFA_ON, SPOOL, WALKMAN } from "./fixtures";
+
+const plain: FormContext = { dimmable: false };
 
 const flat = (schema: readonly FormSchema[]): FormSchema[] =>
   schema.flatMap((item) => (item.schema ? flat(item.schema) : [item]));
@@ -26,14 +30,30 @@ describe("toFormData", () => {
       show_picture: true,
       blank: false,
       variant: "default",
-      info: "brightness",
+      label_choice: "auto",
       hold: "none",
     });
-    expect(toFormData(card({ timer_ring: false, variant: "alarm", info: "count" }))).toMatchObject({
+    expect(toFormData(card({ timer_ring: false, variant: "alarm" }))).toMatchObject({
       timer_ring: false,
       variant: "alarm",
-      info: "count",
     });
+  });
+
+  it("shows the label as a choice: what the card shows by itself, a text, or nothing", () => {
+    const choice = (config: Partial<SquareButtonCardConfig>, context: FormContext = plain) =>
+      toFormData(card(config), context).label_choice;
+    expect(choice({ entity: "light.a" })).toBe("auto");
+    expect(choice({ entity: "light.a", info: "brightness" })).toBe("auto");
+    expect(choice({ entity: "light.a", info: "count" })).toBe("count");
+    expect(choice({ entity: "light.a", info: "none" })).toBe("none");
+    expect(choice({ entity: "sensor.garden" })).toBe("auto");
+    expect(choice({ entity: "sensor.garden", info: "count" })).toBe("auto");
+    expect(choice({ entity: "person.alex" })).toBe("auto");
+    expect(choice({ entity: "switch.a" })).toBe("none");
+    expect(choice({})).toBe("none");
+    expect(choice({ entity: "switch.a", label: "Hall" })).toBe("text");
+    expect(choice({ entity: "light.a", label: "", info: "count" })).toBe("none");
+    expect(choice({ entity: "light.a" }, { ...plain, customLabel: true })).toBe("text");
   });
 
   it("shows the hold as a choice: the slider by default only for a light that can be dimmed", () => {
@@ -81,7 +101,7 @@ describe("fromFormData", () => {
         icon: undefined,
         variant: "default",
         timer_ring: true,
-        info: "brightness",
+        label_choice: "auto",
         hold: "none",
         active: [],
         icons: undefined,
@@ -90,12 +110,9 @@ describe("fromFormData", () => {
     ).toEqual({ type: "custom:square-button-card", entity: "light.sofa" });
   });
 
-  it("keeps an empty label and the default style that the config had on purpose", () => {
-    const previous = card({ label: "", variant: "default" });
-    expect(fromFormData({ label: "", variant: "default" }, previous)).toEqual({
-      label: "",
-      variant: "default",
-    });
+  it("keeps the default style that the config had on purpose", () => {
+    const previous = card({ variant: "default" });
+    expect(fromFormData({ variant: "default" }, previous)).toEqual({ variant: "default" });
   });
 
   it("keeps the ring switch for a timer, and an old one for anything else", () => {
@@ -155,17 +172,66 @@ describe("fromFormData", () => {
     });
   });
 
-  it("keeps the line above the name for a light only", () => {
-    expect(fromFormData({ entity: "light.all", info: "count" })).toEqual({
-      entity: "light.all",
-      info: "count",
+  describe("the label choice", () => {
+    // What the form sends for a choice, and what the config had before.
+    const label = (
+      entity: string,
+      label_choice: string,
+      before: Partial<SquareButtonCardConfig> = {},
+      text?: string,
+    ) => {
+      const data = { ...toFormData(card({ entity, ...before })), label_choice, label: text };
+      const { label: line, info } = fromFormData(data, card({ entity, ...before }));
+      return { label: line, info };
+    };
+
+    it("what the card shows by itself is not written out", () => {
+      expect(label("light.a", "auto")).toEqual({ label: undefined, info: undefined });
+      expect(label("sensor.garden", "auto")).toEqual({ label: undefined, info: undefined });
+      expect(label("light.a", "auto", { info: "count" })).toEqual({});
+      expect(label("light.a", "auto", { label: "Hall" })).toEqual({});
     });
-    expect(fromFormData({ entity: "light.all", info: "brightness" })).toEqual({
-      entity: "light.all",
+
+    it("the count of lights on, for a light", () => {
+      expect(label("light.a", "count")).toEqual({ label: undefined, info: "count" });
     });
-    expect(
-      fromFormData({ entity: "switch.a", info: "brightness" }, card({ info: "none" })),
-    ).toEqual({ entity: "switch.a", info: "none" });
+
+    it("nothing: an empty label, or nothing to write where the label is empty anyway", () => {
+      expect(label("sensor.garden", "none")).toEqual({ label: "", info: undefined });
+      expect(label("light.a", "none", { info: "count" })).toEqual({ label: "", info: undefined });
+      expect(label("switch.a", "none", { label: "Hall" })).toEqual({});
+    });
+
+    it("a text of one's own, in place of the info", () => {
+      expect(label("switch.a", "text", {}, "Hall")).toEqual({ label: "Hall", info: undefined });
+      expect(label("light.a", "text", { info: "count" }, "Hall")).toEqual({
+        label: "Hall",
+        info: undefined,
+      });
+      // Chosen, nothing typed yet.
+      expect(label("switch.a", "text", {}, "")).toEqual({});
+    });
+
+    it("a choice left as it was keeps what the config had", () => {
+      expect(label("sensor.garden", "auto", { info: "state" })).toEqual({ info: "state" });
+      expect(label("light.a", "auto", { info: "state" })).toEqual({ info: "state" });
+      expect(label("light.a", "none", { info: "none" })).toEqual({ info: "none" });
+      expect(label("sensor.garden", "none", { label: "" })).toEqual({ label: "" });
+    });
+
+    it("a choice the new entity does not offer becomes its default", () => {
+      // The count of a light, left in the form after picking a sensor or a switch.
+      expect(label("sensor.garden", "count")).toEqual({});
+      expect(label("switch.a", "count")).toEqual({});
+      expect(label("switch.a", "auto")).toEqual({});
+    });
+
+    it("a spool keeps its kind of filament by itself", () => {
+      const spool = formContext(SPOOL.entity_id, SPOOL);
+      expect(toFormData(card({ entity: SPOOL.entity_id }), spool).label_choice).toBe("auto");
+      const data = { entity: SPOOL.entity_id, label_choice: "none" };
+      expect(fromFormData(data, undefined, spool)).toEqual({ entity: SPOOL.entity_id, label: "" });
+    });
   });
 
   it("turns the hold choice into the hold action; the entity's default is left out", () => {
@@ -240,12 +306,14 @@ describe("formContext", () => {
       dimmable: true,
       defaultHold: "dimmer",
       customHold: false,
+      customLabel: false,
       filament: false,
     });
-    expect(formContext("media_player.walkman", WALKMAN, true)).toEqual({
+    expect(formContext("media_player.walkman", WALKMAN, true, true)).toEqual({
       dimmable: false,
       defaultHold: "info",
       customHold: true,
+      customLabel: true,
       filament: false,
     });
     expect(formContext(SPOOL.entity_id, SPOOL).filament).toBe(true);
@@ -337,8 +405,7 @@ describe("configSchema", () => {
       "entity",
       "name",
       "icon",
-      "label",
-      "info",
+      "label_choice",
       "variant",
       "show_state",
       "tap_action",
@@ -364,7 +431,12 @@ describe("configSchema", () => {
       const section = configSchema("en", entity).find((item) => item.title === "Display");
       return names(section?.schema ?? []);
     };
-    expect(display("media_player.tv")).toEqual(["label", "variant", "show_state", "show_picture"]);
+    expect(display("media_player.tv")).toEqual([
+      "label_choice",
+      "variant",
+      "show_state",
+      "show_picture",
+    ]);
     expect(display("camera.porch")).toContain("show_picture");
     for (const entity of ["light.a", "person.alex", "timer.pause", "sensor.power", ""]) {
       expect(display(entity)).not.toContain("show_picture");
@@ -409,14 +481,50 @@ describe("configSchema", () => {
     expect(names(configSchema("en", "switch.a"))).not.toContain("hold_action");
   });
 
-  it("offers the line above the name only for a light", () => {
-    for (const entity of ["switch.a", "timer.pause", undefined]) {
-      expect(names(configSchema("en", entity))).not.toContain("info");
-    }
-    const info = flat(configSchema("de", "light.a")).find((item) => item.name === "info");
-    const select = info?.selector?.select as { options: { value: string; label: string }[] };
-    expect(select.options.map((option) => option.value)).toEqual(["brightness", "count", "none"]);
-    expect(select.options[1]?.label).toBe("Eingeschaltete Lichter, etwa 3 von 12 (Lichtgruppen)");
+  describe("the label's choices", () => {
+    const options = (entity: string | undefined, context: FormContext = plain) => {
+      const choice = flat(configSchema("de", entity, context)).find(
+        (item) => item.name === "label_choice",
+      );
+      return (choice?.selector?.select as { options: { value: string; label: string }[] }).options;
+    };
+
+    it("a light: its brightness, the lights on, a text, nothing", () => {
+      expect(options("light.a")).toEqual([
+        { value: "auto", label: "Helligkeit, wie Home Assistant sie meldet" },
+        { value: "count", label: "Eingeschaltete Lichter, etwa 3 von 12 (Lichtgruppen)" },
+        { value: "text", label: "Eigener Text" },
+        { value: "none", label: "Nichts" },
+      ]);
+    });
+
+    it("a sensor its state, a spool its kind, a person the name", () => {
+      for (const entity of ["sensor.garden", "binary_sensor.door"]) {
+        expect(options(entity)[0]).toEqual({ value: "auto", label: "Sein Zustand, etwa 15,6 °C" });
+      }
+      const spool = formContext(SPOOL.entity_id, SPOOL);
+      expect(options(SPOOL.entity_id, spool)[0]?.label).toBe("Die Art des Filaments");
+      expect(options("person.alex").map((option) => option.label)).toEqual([
+        "Der Name",
+        "Eigener Text",
+        "Nichts",
+      ]);
+    });
+
+    it("anything else: nothing, or a text", () => {
+      for (const entity of ["switch.a", "timer.pause", undefined]) {
+        expect(options(entity).map((option) => option.value)).toEqual(["none", "text"]);
+      }
+    });
+
+    it("the text field shows only for a text of one's own", () => {
+      expect(names(configSchema("en", "light.a"))).not.toContain("label");
+      const text = names(configSchema("en", "light.a", { ...plain, customLabel: true }));
+      expect(text.slice(text.indexOf("label_choice"), text.indexOf("variant"))).toEqual([
+        "label_choice",
+        "label",
+      ]);
+    });
   });
 
   it("names the styles in the user's language", () => {

@@ -41,6 +41,9 @@ export function kindOf(entityId: string | undefined): Kind {
 }
 
 /** States in which a card counts as on, when the config says nothing. */
+/** Entities that only report a value: their state is what the card is for. */
+export const READING_DOMAINS: ReadonlySet<string> = new Set(["sensor", "binary_sensor"]);
+
 export const ACTIVE_STATES = new Set(["on", "home", "cleaning", "active", "playing"]);
 
 /** Home Assistant's media player features PAUSE and PLAY. */

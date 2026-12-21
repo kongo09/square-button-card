@@ -150,7 +150,61 @@ describe("the line above a light's name (info)", () => {
     expect(look({ entity: "person.alex", info: "none" }).label).toBe("Alex");
     expect(look({ entity: "light.sofa", info: "none", label: "Lamp" }).label).toBe("Lamp");
   });
+});
 
+describe("the state of a sensor above its name", () => {
+  const outside = entity("sensor.garden_temperature", "15.6", { friendly_name: "Garden" });
+  const window = entity("binary_sensor.attic_window", "off", { friendly_name: "Attic window" });
+  const sensors = makeHass([outside, window]);
+
+  it("a sensor and a binary sensor show their state, as Home Assistant formats it", () => {
+    expect(look({ entity: "sensor.garden_temperature" }, sensors)).toMatchObject({
+      name: "Garden",
+      label: "15.6",
+    });
+    expect(look({ entity: "binary_sensor.attic_window" }, sensors).label).toBe("Off");
+    expect(look({ entity: "sensor.garden_temperature", info: "state" }, sensors).label).toBe(
+      "15.6",
+    );
+  });
+
+  it("not when the card shows the state already: in the name line or as a ring", () => {
+    const shown = look({ entity: "sensor.garden_temperature", show_state: true }, sensors);
+    expect(shown).toMatchObject({ name: "15.6", label: "" });
+    const ring = { value: { entity: "sensor.garden_temperature" }, max: 40 };
+    expect(look({ entity: "sensor.garden_temperature", ring }, sensors).label).toBe("");
+  });
+
+  it("info: state shows it anyway", () => {
+    expect(
+      look({ entity: "sensor.garden_temperature", show_state: true, info: "state" }, sensors),
+    ).toMatchObject({ name: "15.6", label: "15.6" });
+  });
+
+  it("switched off with info: none or an empty label; a label of its own wins", () => {
+    expect(look({ entity: "sensor.garden_temperature", info: "none" }, sensors).label).toBe("");
+    expect(look({ entity: "sensor.garden_temperature", label: "" }, sensors).label).toBe("");
+    expect(look({ entity: "sensor.garden_temperature", label: "Shade" }, sensors).label).toBe(
+      "Shade",
+    );
+  });
+
+  it("a light's choices give a sensor nothing, and a light can show its state", () => {
+    expect(look({ entity: "sensor.garden_temperature", info: "count" }, sensors).label).toBe("");
+    expect(look({ entity: "sensor.garden_temperature", info: "brightness" }, sensors).label).toBe(
+      "",
+    );
+    expect(look({ entity: "light.sofa", info: "state" }).label).toBe("On");
+  });
+
+  it("other domains keep their label", () => {
+    const plain = look({ entity: "fan.purifier" }).label;
+    expect(look({ entity: "fan.purifier", info: "state" }).label).toBe(plain);
+    expect(look({ entity: "person.alex", info: "state" }).label).toBe("Alex");
+  });
+});
+
+describe("other cards", () => {
   it("an input_boolean that is off, with name and icon from the config", () => {
     expect(
       look({ entity: "input_boolean.guest", name: "Gäste", icon: "mdi:account" }),
@@ -323,14 +377,19 @@ describe("a spool of filament", () => {
     expect(look(alarm, spoolHass).appearance).toBe("normal");
   });
 
-  it("an empty slot is a usual sensor card", () => {
+  it("an empty slot is a usual sensor card, with its state above the name", () => {
     const empty = entity(id, "Empty", { ...SPOOL.attributes, empty: true });
     expect(look({ entity: id }, makeHass([empty]))).toMatchObject({
       filament: undefined,
       name: "Workshop AMS Slot 1",
-      label: "",
+      label: "Empty",
       colors: "status",
     });
+  });
+
+  it("a spool keeps its kind above the name, unless info asks for the state", () => {
+    expect(look({ entity: id }, makeHass([SPOOL])).label).toBe("PLA Matte");
+    expect(look({ entity: id, info: "state" }, makeHass([SPOOL])).label).toBe("Bambu PLA Matte");
   });
 });
 

@@ -96,11 +96,11 @@ export interface SpinRule extends Condition {
 export type Variant = "default" | "alarm" | "neutral" | "icon";
 
 /**
- * The line above a light's name: the brightness Home Assistant reports (for a
- * group, the average of its dimmable lights that are on), how many lights of a
- * group are on, or nothing.
+ * The line above the name. For a light: the brightness Home Assistant reports
+ * (for a group, the average of its dimmable lights that are on), or how many
+ * lights of a group are on. For a sensor: its state. Or nothing.
  */
-export type LightInfo = "brightness" | "count" | "none";
+export type LightInfo = "brightness" | "count" | "state" | "none";
 
 export interface SquareButtonCardConfig {
   type: string;
@@ -126,7 +126,7 @@ export interface SquareButtonCardConfig {
   timer_ring?: boolean;
   /** A media player's cover art, a camera's picture over the whole card. Default on. */
   show_picture?: boolean;
-  /** What the line above a light's name shows. Default: its brightness. */
+  /** What the line above the name shows. Default: a light's brightness, a sensor's state. */
   info?: LightInfo;
   tap_action?: ActionConfig;
   hold_action?: ActionConfig;

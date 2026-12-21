@@ -8,6 +8,7 @@ describe("configProblem", () => {
     [{ entity: "light.sofa", name: "Sofa" }],
     [{}],
     [{ entity: "" }],
+    [{ entity: "sensor.garden", info: "state" }],
     [{ blank: true }],
     [
       {

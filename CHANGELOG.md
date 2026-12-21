@@ -4,6 +4,17 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
+## Unreleased
+
+- Changed: a sensor or a binary sensor shows its state above the name, such as "15.6 °C"
+  or "Open". Not when the card shows the state already, with **Show the state instead of
+  the name** or a `ring`, and not on a spool of filament. To switch it off, set **Label**
+  to **Nothing** (`label: ""`) or give the card a label of its own.
+- Changed: in the card editor, **Label** is one choice: what the card shows by itself (a
+  light's brightness, a sensor's state, a person's name), the lights on in a group, your
+  own text, or nothing. The text field shows when you choose your own text. **Line above
+  the name** is gone; `info` in YAML works as before.
+
 ## 0.6.0
 
 - Added: `name` and `label` can take a value from Home Assistant, such as
