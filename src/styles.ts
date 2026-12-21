@@ -322,6 +322,13 @@ export const cardStyles = css`
     --ha-ripple-color: white;
   }
 
+  /* An icon of the card's own over the picture: white, like the text. */
+  ha-card.covered .icon {
+    --icon-primary-color: #fff;
+    --icon-secondary-color: rgba(255, 255, 255, 0.6);
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+  }
+
   ha-card.disabled .cover,
   ha-card.unavailable .cover {
     opacity: 0.38;

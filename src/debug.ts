@@ -44,7 +44,7 @@ export function debugText(
     `appearance: ${look.appearance}, icon colours: ${look.colors}`,
     `icon: ${look.icon ?? "(entity's own)"}${look.picture ? ", picture" : ""}${
       look.spinS === undefined ? "" : `, spin ${String(look.spinS)}s`
-    }${look.cover ? `, covered by ${look.cover.kind}${look.cover.grey ? " in grey" : ""}` : ""}`,
+    }${look.cover ? `, ${look.icon === undefined ? "covered by" : "over"} ${look.cover.kind}${look.cover.grey ? " in grey" : ""}` : ""}`,
     ...(missing.length > 0 ? [`not found: ${missing.join(", ")}`] : []),
     ...conditionLines(hass, "active", config.active, look.entityId),
     ...conditionLines(hass, "disabled_when", config.disabled_when, look.entityId),

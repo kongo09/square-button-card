@@ -80,6 +80,18 @@ on the screen: on another view, the stream stops.
 To show the picture alone, without the shade, give the card a space as its name. A name
 or label of only spaces counts as none.
 
+The picture takes the place of the entity's icon. An icon you set with `icon` or `icons` is
+drawn over the picture in white, for example a play symbol while a camera does not stream:
+
+```yaml
+type: custom:square-button-card
+entity: camera.front_door
+name: " "
+icons:
+  - icon: mdi:play
+    state_not: streaming
+```
+
 The live picture is the Motion JPEG stream that Home Assistant offers for every camera. It
 can be less smooth than the video in the camera's details, which a tap opens.
 

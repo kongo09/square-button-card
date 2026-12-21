@@ -43,7 +43,10 @@ export interface Look {
   blocked: boolean;
   appearance: Appearance;
   colors: IconColors;
-  /** The icon to show; undefined shows the entity's own icon. */
+  /**
+   * The icon to show; undefined shows the entity's own icon. Over a cover only
+   * this one is drawn: the entity's own icon gives way to the picture.
+   */
   icon?: string;
   /** A person's picture, shown round in place of the icon. */
   picture?: string;

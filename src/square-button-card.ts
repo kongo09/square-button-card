@@ -379,7 +379,7 @@ export class SquareButtonCard extends LitElement {
         ${interactive ? html`<ha-ripple></ha-ripple>` : nothing}
         <div class="content">
           <div class="icon-cell" data-colors=${look.colors}>
-            ${cover ? nothing : this._renderIcon(look)}
+            ${cover && look.icon === undefined ? nothing : this._renderIcon(look)}
           </div>
           <div class="label" title=${look.label}>${look.label}</div>
           <div class="name" title=${look.name}>${look.name}</div>

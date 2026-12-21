@@ -134,6 +134,10 @@ describe("debugText", () => {
     expect(debugText("1", cam, camera, computeLook(cam, camera, NOW))).toContain(
       "icon: (entity's own), covered by live",
     );
+    const playIcon = card({ entity: "camera.porch", icon: "mdi:play" });
+    expect(debugText("1", cam, playIcon, computeLook(cam, playIcon, NOW))).toContain(
+      "icon: mdi:play, over live",
+    );
     const paused = makeHass([entity("media_player.walkman", "paused", WALKMAN.attributes)]);
     const player = card({ entity: "media_player.walkman" });
     expect(debugText("1", paused, player, computeLook(paused, player, NOW))).toContain(

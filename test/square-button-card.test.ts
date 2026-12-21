@@ -697,6 +697,24 @@ describe("a picture over the card", () => {
     const card = await mount({ entity: "camera.porch" }, makeHass([PORCH_CAM]));
     expect(q(card, ".cover")?.dataset.kind).toBe("live");
     expect(cover(card)?.getAttribute("src")).toBe("/api/camera_proxy_stream/camera.porch?token=t1");
+    expect(q(card, ".icon-cell .icon")).toBeNull();
+  });
+
+  it("an icon of the card's own is drawn over the picture, the entity's own is not", async () => {
+    const config = {
+      entity: "camera.porch",
+      icons: [{ icon: "mdi:play", state_not: "streaming" }],
+    };
+    const idle = entity("camera.porch", "idle", PORCH_CAM.attributes);
+    const card = await mount(config, makeHass([idle]));
+    expect(q(card, ".cover")?.dataset.kind).toBe("still");
+    expect(q(card, ".icon-cell ha-icon")?.icon).toBe("mdi:play");
+    expect(q(card, ".icon-cell ha-state-icon")).toBeNull();
+
+    card.hass = makeHass([PORCH_CAM]);
+    await card.updateComplete;
+    expect(q(card, ".cover")?.dataset.kind).toBe("live");
+    expect(q(card, ".icon-cell .icon")).toBeNull();
   });
 
   it("a camera that is idle: its still image, fetched anew every 10 seconds", async () => {
