@@ -24,7 +24,7 @@ services:
 
   homeassistant:
     image: ghcr.io/home-assistant/home-assistant:stable
-    restart: unless-stopped
+    restart: "no"
     environment:
       TZ: Europe/Berlin
     ports:
