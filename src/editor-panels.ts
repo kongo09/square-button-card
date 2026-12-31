@@ -6,13 +6,17 @@
 // lists the attributes of the entity that applies, which the form data carries
 // in a key of its own (`background_of`, `ring_of`).
 
+import { AUTO } from "./backdrop";
 import { parseColor } from "./color";
 import { RING_TEXTS } from "./config";
 import type {
+  BackdropConfig,
   BackgroundConfig,
+  ColorSource,
   RingConfig,
   RingText,
   SquareButtonCardConfig,
+  TextSource,
   ValueSource,
 } from "./types";
 
@@ -110,17 +114,48 @@ export function backgroundChoice(
   return chosen !== undefined && open && backgroundChoicesFor(auto).includes(chosen) ? chosen : own;
 }
 
+/** What lies behind a picture: nothing of one's own, what the card picks, or a colour. */
+export const BACKDROP_CHOICES = ["none", "auto", "color"] as const;
+export type BackdropChoice = (typeof BACKDROP_CHOICES)[number];
+
+/** The backdrop of a background; undefined for none. */
+const backdropIn = (config: Pick<SquareButtonCardConfig, "background">) => {
+  const { background } = config;
+  return typeof background === "object" && "picture" in background
+    ? background.backdrop
+    : undefined;
+};
+
+/**
+ * The backdrop choice the form shows. One made in the form stays while there is
+ * no picture yet to have it, and "a colour" while none is picked.
+ */
+export function backdropChoice(
+  config: Pick<SquareButtonCardConfig, "background">,
+  chosen: BackdropChoice = "none",
+): BackdropChoice {
+  const backdrop = backdropIn(config);
+  if (backdrop !== undefined) return backdrop === AUTO ? "auto" : "color";
+  const { background } = config;
+  const picture = typeof background === "object" && "picture" in background;
+  return picture && chosen === "auto" ? "none" : chosen;
+}
+
 /** The background's fields as the form shows them. */
 export function backgroundData(
   config: SquareButtonCardConfig,
   auto: AutoBackground,
   chosen?: BackgroundChoice,
+  chosenBackdrop?: BackdropChoice,
 ): Record<string, unknown> {
   const cardEntity = config.entity || undefined;
   const background = typeof config.background === "object" ? config.background : undefined;
   const data: Record<string, unknown> = {
     background_choice: backgroundChoice(config, auto, chosen),
+    backdrop_choice: backdropChoice(config, chosenBackdrop),
   };
+  const backdrop = backdropIn(config);
+  if (backdrop !== undefined && backdrop !== AUTO) data.bg_backdrop = ownColor(backdrop);
   let source: ValueSource | undefined;
   if (background && "picture" in background) {
     if (isSource(background.picture)) {
@@ -156,6 +191,33 @@ function ownColor(value: unknown): string | undefined {
 }
 
 /**
+ * The colour picked or typed in, as it was written, or undefined for none. Text
+ * that is no colour leaves the colour as it was, and so does one the dropdown
+ * only shows another way, such as [30, 136, 229].
+ */
+function colorFromData(field: unknown, before: ColorSource | undefined): ColorSource | undefined {
+  const picked = ownColor(field);
+  if (picked === undefined) return undefined;
+  const old = isSource(before) ? undefined : before;
+  return parseColor(picked) === undefined || ownColor(old) === picked ? old : picked;
+}
+
+/** The picture with the backdrop the form's fields choose. */
+function withBackdrop(
+  picture: TextSource,
+  data: Record<string, unknown>,
+  before: SquareButtonCardConfig,
+): BackgroundConfig {
+  const old = backdropIn(before);
+  let backdrop: BackdropConfig | undefined;
+  if (data.backdrop_choice === "auto") backdrop = AUTO;
+  else if (data.backdrop_choice === "color") {
+    backdrop = colorFromData(data.bg_backdrop, old === AUTO ? undefined : old);
+  }
+  return backdrop === undefined ? { picture } : { picture, backdrop };
+}
+
+/**
  * The background and `show_picture` for the form's choice. A choice left as
  * it was, "auto" or "none", keeps what the config had, `show_picture` too.
  */
@@ -184,29 +246,21 @@ export function backgroundFromData(
       return auto === undefined ? {} : { background: "none" };
     case "url": {
       const picture = text(data.bg_url);
-      return set(picture === undefined ? undefined : { picture });
+      return set(picture === undefined ? undefined : withBackdrop(picture, data, before));
     }
     case "entity_picture": {
       // Without an attribute, the card reads the entity's `entity_picture`.
       const picture = sourceOf(data.bg_picture_entity, data.bg_picture_attribute, cardEntity);
-      return set(picture === undefined ? undefined : { picture });
+      return set(picture === undefined ? undefined : withBackdrop(picture, data, before));
     }
     case "camera": {
       const camera = text(data.bg_camera);
       return set(camera?.startsWith("camera.") ? { camera } : undefined);
     }
     case "color": {
-      // What was picked or typed in, as it was written; nothing that is no colour.
-      const picked = ownColor(data.bg_color);
-      const color = parseColor(picked) === undefined ? undefined : picked;
       const old = typeof before.background === "object" ? before.background : undefined;
-      // Typed in, but no colour: the colour stays as it was.
-      if (picked !== undefined && color === undefined && old && "color" in old) {
-        return isSource(old.color) ? {} : { background: old };
-      }
-      // A colour the dropdown shows another way, such as [30, 136, 229], stays as it was.
-      const same = old && "color" in old && !isSource(old.color) && ownColor(old.color) === color;
-      return set(color === undefined ? undefined : { color: same ? old.color : color });
+      const color = colorFromData(data.bg_color, old && "color" in old ? old.color : undefined);
+      return set(color === undefined ? undefined : { color });
     }
     default: {
       const color = sourceOf(data.bg_color_entity, data.bg_color_attribute, cardEntity);
@@ -215,11 +269,29 @@ export function backgroundFromData(
   }
 }
 
+/** What lies behind a picture: the choice, and the colour where one is chosen. */
+function backdropFields(t: Translate, choice: BackdropChoice): PanelField[] {
+  const options = BACKDROP_CHOICES.map((value) => ({
+    value,
+    label: t(`editor.backdrop_choice.${value}`),
+  }));
+  const fields: PanelField[] = [
+    {
+      name: "backdrop_choice",
+      required: true,
+      selector: { select: { mode: "dropdown", options } },
+    },
+  ];
+  if (choice === "color") fields.push({ name: "bg_backdrop", selector: { ui_color: {} } });
+  return fields;
+}
+
 /** The background panel: the choice, and the fields of what is chosen. */
 export function backgroundSchema(
   t: Translate,
   auto: AutoBackground,
   choice: BackgroundChoice,
+  backdrop: BackdropChoice = "none",
 ): PanelField[] {
   const options = backgroundChoicesFor(auto).map((value) => ({
     value,
@@ -242,10 +314,11 @@ export function backgroundSchema(
       fields.push(
         { name: "bg_picture_entity", selector: { entity: {} } },
         attribute("bg_picture_attribute"),
+        ...backdropFields(t, backdrop),
       );
       break;
     case "url":
-      fields.push({ name: "bg_url", selector: { text: {} } });
+      fields.push({ name: "bg_url", selector: { text: {} } }, ...backdropFields(t, backdrop));
       break;
     case "camera":
       fields.push({ name: "bg_camera", selector: { entity: { filter: { domain: "camera" } } } });
@@ -367,8 +440,8 @@ export function ringSchema(t: Translate, filament: boolean, choice: RingChoice):
 
 /**
  * The option the panels cannot show as it is written, or undefined: a ring
- * of a fixed number, a maximum from another entity than the value's, or
- * several colours side by side.
+ * of a fixed number, a maximum from another entity than the value's, several
+ * colours side by side, or a backdrop from Home Assistant.
  */
 export function panelCannotShow(config: SquareButtonCardConfig): string | undefined {
   const { ring, background } = config;
@@ -385,6 +458,10 @@ export function panelCannotShow(config: SquareButtonCardConfig): string | undefi
     const { color } = background;
     if (!isSource(color) && parseColor(color) === undefined) return "background";
   }
+  const backdrop = backdropIn(config);
+  if (backdrop !== undefined && backdrop !== AUTO && parseColor(backdrop) === undefined) {
+    return "background";
+  }
   return undefined;
 }
 
@@ -399,6 +476,8 @@ export const PANEL_KEYS: ReadonlySet<string> = new Set([
   "bg_color",
   "bg_color_entity",
   "bg_color_attribute",
+  "backdrop_choice",
+  "bg_backdrop",
   "ring_choice",
   "ring_entity",
   "ring_attribute",

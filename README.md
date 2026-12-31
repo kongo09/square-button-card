@@ -468,6 +468,7 @@ picture, a spool's colour. `background` says what fills the card instead:
 | `picture: /local/hall.jpg`                 | A picture, from an address                                       |
 | `picture: { entity: image.doorbell }`      | The picture of another entity, its `entity_picture`              |
 | `picture: { attribute: entity_picture }`   | A picture whose address is in an attribute                       |
+| `picture: …` and `backdrop: auto`          | A picture with a colour behind its transparent parts             |
 | `camera: camera.porch`                     | A camera's live picture while it streams, else its still image   |
 | `color: cyan`                              | One of Home Assistant's named colours, as your theme has it      |
 | `color: magenta`                           | Another colour: a CSS name, `"#1E88E5"`, `rgb()` or `hsl()`      |
@@ -513,10 +514,42 @@ background:
   camera: camera.workshop
 ```
 
+The picture of an `image` entity is loaded again as soon as Home Assistant reports that it
+has changed.
+
+A picture with transparent parts, such as the preview of a 3D print, has black behind it,
+and a black print vanishes. `backdrop` puts another colour behind the picture:
+
+```yaml
+type: custom:square-button-card
+entity: sensor.printer_task_name
+label: ""
+show_state: true
+background:
+  picture:
+    entity: image.printer_cover_image
+  backdrop: auto
+```
+
+| Under `backdrop:` you write                | What shows through the picture                                   |
+| ------------------------------------------ | ---------------------------------------------------------------- |
+| Nothing, no `backdrop`                     | Black, or the theme's card background while the picture is grey  |
+| `auto`                                     | Light grey behind a dark picture, dark grey behind a light one   |
+| `white`, `"#1E88E5"`, `[30, 136, 229]`     | That colour, in every form that `color` takes                    |
+| `{ entity: input_text.print_color }`       | A colour from Home Assistant                                     |
+
+For `auto`, the card looks at the picture each time its address changes and takes the
+average brightness of what is not transparent. The browser allows that for pictures from
+Home Assistant itself, such as those of `image` entities and files under `/local/`. For a
+picture from another site it may not: the theme's card background is behind it then, and
+the browser's log says so once. While the card is off, only the picture is grey; the
+backdrop keeps its colour. A backdrop goes with a `picture`, not with a `camera`.
+
 In the visual editor, the **Background** panel offers each of these: a named colour from
 a list, or another one typed into its search, such as `magenta` or `#1E88E5`; a value from
-Home Assistant as an entity, empty for the card's own, and an attribute. Several colours
-side by side open in YAML.
+Home Assistant as an entity, empty for the card's own, and an attribute. **Backdrop**
+appears below a picture. Several colours side by side, and a backdrop whose colour comes
+from Home Assistant, open in YAML.
 
 ### Diagnostics
 
@@ -706,7 +739,7 @@ a card:
 
 | Quality scale theme | What this card does |
 |---|---|
-| Setup in the interface | Every option is in the visual editor: the condition and icon lists, the background and the ring included. Only a name or label from Home Assistant, a ring of a fixed number and several colours side by side need YAML. |
+| Setup in the interface | Every option is in the visual editor: the condition and icon lists, the background and the ring included. Only a name, a label or a backdrop from Home Assistant, a ring of a fixed number and several colours side by side need YAML. |
 | Discovery | What a tap does, the label, the slider, the timer ring, the person layout, the cover art and the camera picture follow from the entity by themselves. The card is suggested for the kinds of entity it knows when you add a card. |
 | Translations | All texts are in language files, English and German. States, names and zones use Home Assistant's own wording. More languages can be added. |
 | Unavailable devices | Unavailable, unknown and missing entities are shown cleanly, with at most one message in the browser's log. |

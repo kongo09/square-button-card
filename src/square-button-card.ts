@@ -2,6 +2,8 @@ import { LitElement, html, nothing, svg, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
 import { keyed } from "lit/directives/keyed.js";
 import { actionFor, hasAction, mayRun, POPUP_ACTION } from "./actions";
+import { AUTO, backdropFor, readPixels } from "./backdrop";
+import type { Paint } from "./color";
 import { configProblem, GESTURES } from "./config";
 import { msToNextStill, type Cover } from "./cover";
 import { debugText } from "./debug";
@@ -47,6 +49,18 @@ export class SquareButtonCard extends LitElement {
 
   /** The address of a cover that did not load; the card shows its icon instead. */
   @state() private _brokenCover?: string;
+
+  /** The picture that loaded last, and its address at that moment. */
+  private _loadedCover?: { img: HTMLImageElement; src: string };
+
+  /**
+   * What `backdrop: auto` picked for the picture at an address; nothing where
+   * it could not. It stays while the next picture loads.
+   */
+  private _autoBackdrop?: { src: string; paint?: Paint };
+
+  /** The console was told that a picture cannot be read. */
+  private _unreadable = false;
 
   private _watched: string[] = [];
 
@@ -219,6 +233,32 @@ export class SquareButtonCard extends LitElement {
     this._brokenCover = (event.target as HTMLImageElement).getAttribute("src") ?? undefined;
   };
 
+  /** A picture that has loaded can be read for `backdrop: auto`. */
+  private readonly _coverLoaded = (event: Event): void => {
+    const img = event.target as HTMLImageElement;
+    this._loadedCover = { img, src: img.getAttribute("src") ?? "" };
+    if (this._look()?.cover?.backdrop === AUTO) this.requestUpdate();
+  };
+
+  /** Picks the backdrop for `backdrop: auto`, once per address and only when it has loaded. */
+  private _pickBackdrop(cover: Cover): void {
+    const loaded = this._loadedCover;
+    if (cover.backdrop !== AUTO || loaded?.src !== cover.src) return;
+    if (this._autoBackdrop?.src === cover.src) return;
+    this._autoBackdrop = { src: cover.src };
+    try {
+      this._autoBackdrop.paint = backdropFor(readPixels(loaded.img));
+    } catch (error) {
+      if (this._unreadable) return;
+      this._unreadable = true;
+      console.warn(
+        "square-button-card: the browser does not let the card read the picture for " +
+          "`backdrop: auto`, as for one from another site. The theme's card background is behind it.",
+        error,
+      );
+    }
+  }
+
   /** The cover to show, unless it failed to load. */
   private _coverOf(look: Look): Cover | undefined {
     return look.cover && look.cover.src !== this._brokenCover ? look.cover : undefined;
@@ -229,10 +269,23 @@ export class SquareButtonCard extends LitElement {
    * which ends a camera's stream; back on the page it loads again.
    */
   private _renderCover(cover: Cover, shade: boolean) {
+    this._pickBackdrop(cover);
     const classes = ["cover", cover.grey ? "grey" : "", shade ? "shade" : ""].join(" ");
+    const backdrop = cover.backdrop === AUTO ? this._autoBackdrop?.paint : cover.backdrop;
+    const behind = backdrop?.background ?? (cover.backdrop && "var(--sbc-card)");
     return html`
-      <div class=${classes} data-kind=${cover.kind}>
-        <img src=${this._attached ? cover.src : nothing} alt="" @error=${this._coverFailed} />
+      <div
+        class=${classes}
+        data-kind=${cover.kind}
+        data-ink=${backdrop?.ink ?? nothing}
+        style=${behind ? `--sbc-backdrop: ${behind}` : nothing}
+      >
+        <img
+          src=${this._attached ? cover.src : nothing}
+          alt=""
+          @load=${this._coverLoaded}
+          @error=${this._coverFailed}
+        />
       </div>
     `;
   }

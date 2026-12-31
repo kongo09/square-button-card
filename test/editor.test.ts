@@ -33,6 +33,7 @@ describe("toFormData", () => {
       label_choice: "auto",
       hold: "none",
       background_choice: "none",
+      backdrop_choice: "none",
       background_of: "light.sofa",
       ring_choice: "none",
       ring_entity: undefined,

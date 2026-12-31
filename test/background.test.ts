@@ -11,6 +11,8 @@ const COLOR_LAMP = entity("light.desk", "on", { rgb_color: [255, 128, 0] });
 const DOORBELL = entity("image.doorbell", "2026-12-20T11:00:00+00:00", {
   entity_picture: "/api/image_proxy/image.doorbell?token=t",
 });
+const DOORBELL_SRC =
+  "/api/image_proxy/image.doorbell?token=t&state=2026-12-20T11%3A00%3A00%2B00%3A00";
 const STILL_CAM = entity("camera.garden", "idle", {
   entity_picture: "/api/camera_proxy/camera.garden?token=t",
 });
@@ -113,13 +115,34 @@ describe("a picture", () => {
     expect(
       background({ entity: "light.sofa", background: { picture: { entity: "image.doorbell" } } })
         .cover?.src,
-    ).toBe("/api/image_proxy/image.doorbell?token=t");
+    ).toBe(DOORBELL_SRC);
     expect(
       background({
         entity: "image.doorbell",
         background: { picture: { attribute: "entity_picture" } },
       }).cover?.src,
-    ).toBe("/api/image_proxy/image.doorbell?token=t");
+    ).toBe(DOORBELL_SRC);
+  });
+
+  it("an image entity's address changes with its picture, any other stays as it is", () => {
+    const src = (state: string, entity_picture: string, id = "image.print") =>
+      background(
+        { background: { picture: { entity: id } } },
+        false,
+        makeHass([entity(id, state, { entity_picture })]),
+      ).cover?.src;
+    const proxy = "/api/image_proxy/image.print";
+    expect(src("2026-12-20T11:00:00+00:00", `${proxy}?token=t`)).toBe(
+      `${proxy}?token=t&state=2026-12-20T11%3A00%3A00%2B00%3A00`,
+    );
+    expect(src("x", proxy)).toBe(`${proxy}?state=x`);
+    expect(src("x", "https://example.com/a.png")).toBe("https://example.com/a.png");
+    expect(src("x", "/local/a.png")).toBe("/local/a.png");
+    expect(src("home", "/api/image/serve/a", "person.alex")).toBe("/api/image/serve/a");
+    // Written into the address itself, it is one's own.
+    expect(background({ background: { picture: `${proxy}?token=t` } }).cover?.src).toBe(
+      `${proxy}?token=t`,
+    );
   });
 
   it("in grey while a card that switches is off; in colour on a sensor", () => {
@@ -131,6 +154,38 @@ describe("a picture", () => {
     expect(background({ entity: "sensor.garden", background: picture, active }).cover?.grey).toBe(
       true,
     );
+  });
+
+  it("a backdrop: a colour in every form, or one the card picks", () => {
+    const backdrop = (value: unknown, entity = "light.sofa") =>
+      background({
+        entity,
+        background: { picture: "/a.png", backdrop: value } as SquareButtonCardConfig["background"],
+      }).cover?.backdrop;
+    expect(backdrop("auto")).toBe("auto");
+    expect(backdrop("white")).toEqual({
+      background: "var(--white-color, #FFFFFF)",
+      ink: "dark",
+      halo: false,
+    });
+    expect(backdrop([30, 136, 229])).toMatchObject({ background: "#1E88E5" });
+    expect(backdrop({ attribute: "rgb_color" }, "light.desk")).toMatchObject({
+      background: "#FF8000",
+    });
+    expect(backdrop({ entity: "input_text.color" })).toMatchObject({ background: "#1E88E5" });
+  });
+
+  it("a backdrop leaves the picture's grey as it is", () => {
+    const own = { picture: "/a.png", backdrop: "white" };
+    expect(background({ entity: "light.sofa", background: own }, false).cover?.grey).toBe(true);
+    expect(background({ entity: "light.sofa", background: own }, true).cover?.grey).toBe(false);
+  });
+
+  it("no backdrop without one, or while its colour cannot be read", () => {
+    const plain = background({ background: { picture: "/a.png" } }).cover;
+    expect(plain).not.toHaveProperty("backdrop");
+    const unread = { picture: "/a.png", backdrop: { entity: "sensor.garden" } };
+    expect(background({ background: unread }).cover).not.toHaveProperty("backdrop");
   });
 
   it("nothing without an address", () => {

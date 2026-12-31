@@ -13,6 +13,8 @@ export const cardStyles = css`
     --sbc-alarm: var(--square-button-alarm-color, var(--error-color, red));
     /* Home Assistant's colour of entities without a state, such as a button. */
     --sbc-action: var(--square-button-action-color, var(--state-icon-color, #44739e));
+    /* The theme's card background, read here, where no inverted card has changed it. */
+    --sbc-card: var(--ha-card-background, var(--card-background-color, #fff));
   }
 
   ha-card {
@@ -338,12 +340,12 @@ export const cardStyles = css`
    * A media player's cover art or a camera's picture fills the whole card,
    * corners included. A shade towards the bottom keeps the white text readable
    * on a light picture. The text is positioned, so it is drawn above the
-   * picture.
+   * picture. A backdrop of one's own shows through a picture's transparent parts.
    */
   .cover {
     position: absolute;
     inset: 0;
-    background: #000;
+    background: var(--sbc-backdrop, #000);
   }
 
   .cover img {
@@ -356,9 +358,10 @@ export const cardStyles = css`
   /*
    * A media player that is paused or stopped: its cover art, greyed out. It fades into the
    * card's own background, as greyed-out things do in the theme, instead of into black.
+   * A backdrop keeps its colour: only the picture is greyed out.
    */
   .cover.grey {
-    background: var(--ha-card-background, var(--card-background-color, #fff));
+    background: var(--sbc-backdrop, var(--ha-card-background, var(--card-background-color, #fff)));
   }
 
   .cover.grey img {
@@ -400,6 +403,16 @@ export const cardStyles = css`
     --icon-primary-color: var(--primary-text-color);
     --icon-secondary-color: var(--secondary-text-color);
     filter: none;
+  }
+
+  /* On a backdrop, a picture in grey fades into that: black or white, whichever reads better. */
+  .cover.grey[data-ink="light"] ~ .content .icon {
+    --icon-primary-color: #fff;
+    --icon-secondary-color: rgba(255, 255, 255, 0.6);
+  }
+  .cover.grey[data-ink="dark"] ~ .content .icon {
+    --icon-primary-color: #000;
+    --icon-secondary-color: rgba(0, 0, 0, 0.6);
   }
 
   ha-card.disabled .cover,

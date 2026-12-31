@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  backdropChoice,
   backgroundChoice,
   backgroundData,
   backgroundFromData,
@@ -70,6 +71,9 @@ describe("the background through the form", () => {
       { color: [30, 136, 229] },
       { color: { attribute: "rgb_color" } },
       { color: { entity: "input_text.colour" } },
+      { picture: "/local/print.png", backdrop: "auto" },
+      { picture: { entity: "image.print" }, backdrop: "white" },
+      { picture: { entity: "image.print" }, backdrop: [30, 136, 229] },
     ] satisfies SquareButtonCardConfig["background"][]) {
       expect(viaForm({ entity: "light.a", background }, undefined)).toEqual({ background });
     }
@@ -156,6 +160,56 @@ describe("the background through the form", () => {
     });
   });
 
+  it("a backdrop goes with a picture", () => {
+    const print = { entity: "sensor.print", background: { picture: { entity: "image.print" } } };
+    const { picture } = print.background;
+    expect(viaForm(print, undefined, { backdrop_choice: "auto" })).toEqual({
+      background: { picture, backdrop: "auto" },
+    });
+    expect(
+      viaForm(print, undefined, { backdrop_choice: "color", bg_backdrop: " magenta " }),
+    ).toEqual({ background: { picture, backdrop: "magenta" } });
+    // "A colour" is chosen, and none is picked yet, or what was typed is none.
+    expect(viaForm(print, undefined, { backdrop_choice: "color" })).toEqual({
+      background: { picture },
+    });
+    const auto = { ...print, background: { picture, backdrop: "auto" } };
+    expect(viaForm(auto, undefined, { backdrop_choice: "color", bg_backdrop: "bluish" })).toEqual({
+      background: { picture },
+    });
+    const white = { ...print, background: { picture, backdrop: "white" } };
+    expect(viaForm(white, undefined, { bg_backdrop: "bluish" })).toEqual({
+      background: { picture, backdrop: "white" },
+    });
+    expect(viaForm(white, undefined, { backdrop_choice: "none" })).toEqual({
+      background: { picture },
+    });
+    // It stays when the picture comes from elsewhere, and goes with the picture.
+    expect(viaForm(auto, undefined, { background_choice: "url", bg_url: "/a.png" })).toEqual({
+      background: { picture: "/a.png", backdrop: "auto" },
+    });
+    expect(
+      viaForm(auto, undefined, { background_choice: "camera", bg_camera: "camera.a" }),
+    ).toEqual({ background: { camera: "camera.a" } });
+  });
+
+  it("the backdrop choice: what the config says, or one made in the form", () => {
+    const picture = { background: { picture: "/a.png" } };
+    expect(backdropChoice({})).toBe("none");
+    expect(backdropChoice(picture)).toBe("none");
+    expect(backdropChoice({ background: { ...picture.background, backdrop: "auto" } })).toBe(
+      "auto",
+    );
+    expect(
+      backdropChoice({ background: { ...picture.background, backdrop: "teal" } }, "auto"),
+    ).toBe("color");
+    // No colour picked yet; no picture yet to go behind.
+    expect(backdropChoice(picture, "color")).toBe("color");
+    expect(backdropChoice({}, "auto")).toBe("auto");
+    // Taken out of the YAML.
+    expect(backdropChoice(picture, "auto")).toBe("none");
+  });
+
   it("nothing while the fields are empty or wrong", () => {
     const light = { entity: "light.a" };
     expect(viaForm(light, undefined, { background_choice: "url" })).toEqual({});
@@ -215,8 +269,24 @@ describe("the background panel", () => {
       "background_choice",
       "bg_picture_entity",
       "bg_picture_attribute",
+      "backdrop_choice",
     ]);
-    expect(names(backgroundSchema(t, undefined, "url")).at(-1)).toBe("bg_url");
+    expect(names(backgroundSchema(t, undefined, "url"))).toEqual([
+      "background_choice",
+      "bg_url",
+      "backdrop_choice",
+    ]);
+    const backdrop = backgroundSchema(t, undefined, "url", "color");
+    expect(backdrop.at(-1)).toEqual({ name: "bg_backdrop", selector: { ui_color: {} } });
+    expect(backdrop.at(-2)?.selector).toEqual({
+      select: {
+        mode: "dropdown",
+        options: ["none", "auto", "color"].map((value) => ({
+          value,
+          label: `editor.backdrop_choice.${value}`,
+        })),
+      },
+    });
     expect(names(backgroundSchema(t, undefined, "camera")).at(-1)).toBe("bg_camera");
     expect(backgroundSchema(t, undefined, "color").at(-1)).toEqual({
       name: "bg_color",
@@ -329,5 +399,11 @@ describe("what the panels cannot show", () => {
     expect(panelCannotShow(card({ background: { color: ["#FFF", "#000"] } }))).toBe("background");
     expect(panelCannotShow(card({ background: { color: "#FFF" } }))).toBeUndefined();
     expect(panelCannotShow(card({ background: "none" }))).toBeUndefined();
+    const backed = (backdrop: string | string[] | { attribute: string }) =>
+      panelCannotShow(card({ background: { picture: "/a.png", backdrop } }));
+    expect(backed({ attribute: "rgb_color" })).toBe("background");
+    expect(backed(["#FFF", "#000"])).toBe("background");
+    expect(backed("auto")).toBeUndefined();
+    expect(backed("white")).toBeUndefined();
   });
 });

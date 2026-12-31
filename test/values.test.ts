@@ -174,6 +174,10 @@ describe("sourceEntities", () => {
     expect(of({ color: [1, 2, 3] })).toEqual([]);
     expect(of({ picture: { entity: "image.door" } })).toEqual(["image.door"]);
     expect(of({ picture: "/local/a.jpg" })).toEqual([]);
+    expect(of({ picture: "/a.png", backdrop: "auto" })).toEqual([]);
+    expect(
+      of({ picture: { entity: "image.door" }, backdrop: { entity: "input_text.color" } }),
+    ).toEqual(["image.door", "input_text.color"]);
     expect(of({ camera: "camera.porch" })).toEqual(["camera.porch"]);
     expect(of("none")).toEqual([]);
   });

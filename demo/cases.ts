@@ -32,6 +32,11 @@ const DRIVEWAY = svgPicture(
   '<rect width="100" height="60" fill="#90caf9"/><rect y="60" width="100" height="40" fill="#81c784"/><path d="M38 100 L48 60 H52 L62 100 Z" fill="#9e9e9e"/><rect x="62" y="34" width="26" height="26" fill="#efebe9"/><path d="M58 36 L75 22 L92 36 Z" fill="#8d6e63"/><rect x="71" y="46" width="8" height="14" fill="#6d4c41"/>',
 );
 
+/** The preview of a 3D print: a black boat, transparent around it. */
+const PRINT = svgPicture(
+  '<path d="M12 60 H88 L76 84 H24 Z" fill="#1b1b1d"/><rect x="38" y="34" width="26" height="24" fill="#29292c"/><rect x="43" y="40" width="16" height="10" fill="#101011"/><rect x="34" y="28" width="34" height="6" fill="#1b1b1d"/><rect x="66" y="44" width="8" height="16" fill="#232326"/>',
+);
+
 const DIMMABLE = { supported_color_modes: ["brightness"], color_mode: "brightness" };
 
 /** A slot of a 3D printer's AMS, as the Bambu Lab custom integration describes it. */
@@ -405,6 +410,15 @@ export const DEMO_CASES: DemoCase[] = [
     config: card({
       entity: "input_boolean.guests",
       background: { picture: { entity: "media_player.kitchen" } },
+    }),
+  },
+  {
+    caption: "Background: a transparent picture, with a backdrop",
+    config: card({
+      name: "Boat",
+      variant: "neutral",
+      background: { picture: PRINT, backdrop: "auto" },
+      tap_action: { action: "none" },
     }),
   },
   {

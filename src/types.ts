@@ -88,13 +88,19 @@ export interface RingConfig {
 export type ColorSource = string | number[] | string[] | ValueSource;
 
 /**
+ * What shows through the transparent parts of a picture: a colour, or "auto"
+ * for a light or dark one that stands out from the picture.
+ */
+export type BackdropConfig = ColorSource;
+
+/**
  * What fills the card. Left out: what the entity brings by itself, such as a
  * media player's cover art. "none": nothing, only the icon.
  */
 export type BackgroundConfig =
   | "none"
   /** A picture: an address, or one from Home Assistant; an entity's `entity_picture` by default. */
-  | { picture: TextSource }
+  | { picture: TextSource; backdrop?: BackdropConfig }
   /** A camera's stream while it streams, else its still image. */
   | { camera: string }
   | { color: ColorSource };

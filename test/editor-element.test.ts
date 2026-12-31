@@ -260,6 +260,19 @@ describe("editor element", () => {
     expect(names()).toContain("bg_color");
     expect(names()).not.toContain("bg_camera");
 
+    // A backdrop chosen before its picture, and a colour chosen before it is picked.
+    await choose({ background_choice: "url" });
+    await choose({ backdrop_choice: "auto" });
+    expect(configs.at(-1)?.background).toBeUndefined();
+    await choose({ bg_url: "/a.png" });
+    expect(configs.at(-1)?.background).toEqual({ picture: "/a.png", backdrop: "auto" });
+    expect(names()).not.toContain("bg_backdrop");
+    await choose({ backdrop_choice: "color" });
+    expect(configs.at(-1)?.background).toEqual({ picture: "/a.png" });
+    expect(names()).toContain("bg_backdrop");
+    await choose({ bg_backdrop: "white" });
+    expect(configs.at(-1)?.background).toEqual({ picture: "/a.png", backdrop: "white" });
+
     await choose({ ring_choice: "ring" });
     expect(configs.at(-1)?.ring).toEqual({ value: { entity: "light.sofa" } });
     expect(names()).toContain("ring_attribute");

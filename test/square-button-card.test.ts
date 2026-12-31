@@ -838,6 +838,139 @@ describe("a background of one's own", () => {
   });
 });
 
+describe("a backdrop behind a picture", () => {
+  const PRINT = "/api/image_proxy/image.print?token=t1";
+  const print = (address = PRINT) =>
+    entity("image.print", "2026-12-20T11:00:00+00:00", { entity_picture: address });
+  const config = {
+    name: "Print",
+    background: { picture: { entity: "image.print" }, backdrop: "auto" },
+  };
+  const LIGHT = "--sbc-backdrop: #E0E0E0";
+  const DARK = "--sbc-backdrop: #1C1C1C";
+  const THEME = "--sbc-backdrop: var(--sbc-card)";
+
+  /** The canvas gives these pixels: red, green, blue and opacity in a row. */
+  const canvas = (...data: number[]) => {
+    const read = vi.fn(() => ({ data }));
+    const context = { drawImage: vi.fn(), getImageData: read };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as never);
+    return read;
+  };
+  const load = async (card: SquareButtonCard) => {
+    q(card, ".cover img")?.dispatchEvent(new Event("load"));
+    await card.updateComplete;
+  };
+  const style = (card: SquareButtonCard) => q(card, ".cover")?.getAttribute("style");
+
+  it("without one, the cover is as it was, and no picture is read", async () => {
+    const read = canvas(0, 0, 0, 255);
+    const plain = { ...config, background: { picture: { entity: "image.print" } } };
+    const card = await mount(plain, makeHass([print()]));
+    await load(card);
+    expect(q(card, ".cover")?.hasAttribute("style")).toBe(false);
+    expect(q(card, ".cover")?.hasAttribute("data-ink")).toBe(false);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("a colour, which stays while the picture is in grey", async () => {
+    const own = { picture: "/local/print.png", backdrop: "white" };
+    const card = await mount({ entity: "light.sofa", background: own }, makeHass([SOFA_OFF]));
+    expect(q(card, ".cover")?.classList.contains("grey")).toBe(true);
+    expect(style(card)).toBe("--sbc-backdrop: var(--white-color, #FFFFFF)");
+    expect(q(card, ".cover")?.dataset.ink).toBe("dark");
+    expect(cardStyles.cssText).toMatch(/\.cover\.grey \{\s*background: var\(--sbc-backdrop,/);
+    expect(cardStyles.cssText).not.toMatch(/\.cover\.grey \{[^}]*(filter|opacity)/);
+  });
+
+  it("auto: light behind a dark picture, dark behind a light one", async () => {
+    canvas(20, 20, 20, 255, 255, 255, 255, 0);
+    const dark = await mount(config, makeHass([print()]));
+    // Until the picture is there, the theme's card background.
+    expect(style(dark)).toBe(THEME);
+    await load(dark);
+    expect(style(dark)).toBe(LIGHT);
+    expect(q(dark, ".cover")?.dataset.ink).toBe("dark");
+
+    canvas(240, 240, 240, 255, 0, 0, 0, 0);
+    const light = await mount(config, makeHass([print()]));
+    await load(light);
+    expect(style(light)).toBe(DARK);
+    expect(q(light, ".cover")?.dataset.ink).toBe("light");
+  });
+
+  it("auto: the theme's card background behind a picture transparent all over", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    canvas(0, 0, 0, 0);
+    const card = await mount(config, makeHass([print()]));
+    await load(card);
+    expect(style(card)).toBe(THEME);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("auto: a picture that cannot be read, the theme's card background and one message", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    canvas().mockImplementation(() => {
+      throw new Error("tainted");
+    });
+    const card = await mount(config, makeHass([print()]));
+    for (const address of [PRINT, "https://example.com/a.png", "https://example.com/b.png"]) {
+      card.hass = makeHass([print(address)]);
+      await card.updateComplete;
+      await load(card);
+      card.requestUpdate();
+      await card.updateComplete;
+      expect(style(card)).toBe(THEME);
+    }
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn.mock.calls[0]?.[0]).toContain("does not let the card read the picture");
+  });
+
+  it("auto: read once per address, the last backdrop kept while the next loads", async () => {
+    const first = canvas(20, 20, 20, 255);
+    const card = await mount(config, makeHass([print()]));
+    await load(card);
+    await load(card);
+    card.requestUpdate();
+    await card.updateComplete;
+    expect(first).toHaveBeenCalledOnce();
+
+    const second = canvas(240, 240, 240, 255);
+    card.hass = makeHass([print("/api/image_proxy/image.print?token=t2")]);
+    await card.updateComplete;
+    expect(second).not.toHaveBeenCalled();
+    expect(style(card)).toBe(LIGHT);
+    await load(card);
+    expect(second).toHaveBeenCalledOnce();
+    expect(style(card)).toBe(DARK);
+  });
+
+  it("auto: read again when an image entity's picture changes behind the same token", async () => {
+    canvas(20, 20, 20, 255);
+    const card = await mount(config, makeHass([print()]));
+    await load(card);
+    const before = q(card, ".cover img")?.getAttribute("src");
+    canvas(240, 240, 240, 255);
+    card.hass = makeHass([
+      entity("image.print", "2026-12-20T11:30:00+00:00", { entity_picture: PRINT }),
+    ]);
+    await card.updateComplete;
+    expect(q(card, ".cover img")?.getAttribute("src")).not.toBe(before);
+    await load(card);
+    expect(style(card)).toBe(DARK);
+  });
+
+  it("auto: set in the editor for a picture that is there already", async () => {
+    canvas(20, 20, 20, 255);
+    const plain = { ...config, background: { picture: { entity: "image.print" } } };
+    const card = await mount(plain, makeHass([print()]));
+    await load(card);
+    card.setConfig({ type: TYPE, ...config });
+    await card.updateComplete;
+    expect(style(card)).toBe(LIGHT);
+  });
+});
+
 describe("a picture over the card", () => {
   const cover = (card: SquareButtonCard) => q(card, ".cover img");
 

@@ -20,7 +20,13 @@ import {
   type FormContext,
   type FormSchema,
 } from "./editor";
-import { backgroundChoice, ringChoice, type BackgroundChoice } from "./editor-panels";
+import {
+  backdropChoice,
+  backgroundChoice,
+  ringChoice,
+  type BackdropChoice,
+  type BackgroundChoice,
+} from "./editor-panels";
 import type { HomeAssistant, SquareButtonCardConfig } from "./types";
 
 export const EDITOR_TAG = "square-button-card-editor";
@@ -67,6 +73,9 @@ export class SquareButtonCardEditor extends LitElement {
   /** The background chosen, perhaps before its fields are filled in. */
   @state() private _background?: BackgroundChoice;
 
+  /** The backdrop chosen, perhaps before its colour is picked. */
+  @state() private _backdrop?: BackdropChoice;
+
   /** "A ring of your own" is chosen, perhaps before its value is set. */
   @state() private _customRing = false;
 
@@ -89,6 +98,7 @@ export class SquareButtonCardEditor extends LitElement {
       customHold: this._customHold,
       customLabel: this._customLabel,
       ...(this._background ? { backgroundChoice: this._background } : {}),
+      ...(this._backdrop ? { backdropChoice: this._backdrop } : {}),
       customRing: this._customRing,
     });
   }
@@ -106,6 +116,7 @@ export class SquareButtonCardEditor extends LitElement {
     const text = labelChoice(config, domain, context) === "text";
     const fills = autoBackground(domain, context);
     const background = backgroundChoice(config, fills, context.backgroundChoice);
+    const backdrop = backdropChoice(config, context.backdropChoice);
     const ring = ringChoice(config, context.filament === true, context.customRing) === "ring";
     const blank = config.blank === true;
     const key = [
@@ -116,6 +127,7 @@ export class SquareButtonCardEditor extends LitElement {
       custom,
       text,
       background,
+      backdrop,
       ring,
       blank,
     ]
@@ -127,6 +139,7 @@ export class SquareButtonCardEditor extends LitElement {
         customHold: custom,
         customLabel: text,
         backgroundChoice: background,
+        backdropChoice: backdrop,
         customRing: ring,
       };
       this._form = { key, schema: configSchema(language, entity, own, blank) };
@@ -139,6 +152,7 @@ export class SquareButtonCardEditor extends LitElement {
     this._customHold = event.detail.value.hold === "custom";
     this._customLabel = event.detail.value.label_choice === "text";
     this._background = event.detail.value.background_choice as BackgroundChoice | undefined;
+    this._backdrop = event.detail.value.backdrop_choice as BackdropChoice | undefined;
     this._customRing = event.detail.value.ring_choice === "ring";
     const config = fromFormData(event.detail.value, this._config, this._context());
     // The form shows the config, not what was typed: a colour that is none goes back.

@@ -66,6 +66,7 @@ After a rebuild, reload the Home Assistant page without the cache to get the new
 | `src/timer.ts`             | The countdown ring of a timer: time left, minutes text.                    |
 | `src/cover.ts`             | The picture over the card: cover art, a camera's stream or still image.    |
 | `src/background.ts`        | What fills the card: what the entity brings, or what `background` says.    |
+| `src/backdrop.ts`          | The backdrop behind a transparent picture, and how `auto` picks it.        |
 | `src/color.ts`             | A colour that fills the card, and the black or white ink that reads on it. |
 | `src/filament.ts`          | A 3D printer's spool: its colour, the black or white ink, the part left.   |
 | `src/values.ts`            | Texts and numbers from attributes or other entities; the ring they fill.   |

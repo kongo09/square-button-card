@@ -4,6 +4,17 @@ What changed in each release, newest first. The same text is on the
 [releases page](https://github.com/kongo09/square-button-card/releases), where Home
 Assistant shows it when it offers an update.
 
+## Unreleased
+
+- Added: `backdrop`, next to `picture` under `background`, puts a colour behind a picture
+  with transparent parts, such as the preview of a 3D print. It takes every colour that
+  `background: color` takes, or `auto`: the card then looks at the picture and picks a
+  light backdrop for a dark one and a dark backdrop for a light one. Only the picture turns
+  grey while the card is off, the backdrop does not. In the editor: **Backdrop** in the
+  Background panel. Without it, nothing changes.
+- Fixed: a `picture` from an `image` entity, such as the preview of a 3D print, is there as
+  soon as it changes. The card could show the old one for up to five minutes.
+
 ## 0.10.1
 
 - Fixed: a colour typed into the editor's colour list, such as `magenta`, no longer

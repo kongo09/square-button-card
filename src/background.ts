@@ -2,11 +2,12 @@
 // own) or a colour. Left out, the entity brings its own; `background:` says
 // where it comes from instead. Pure.
 
+import { AUTO, type Backdrop } from "./backdrop";
 import { paintOf, type Paint, type ThemeColor } from "./color";
 import { cameraCover, coverOf, type Cover } from "./cover";
 import { domainOf, TOGGLE_DOMAINS } from "./domain";
 import type { Filament } from "./filament";
-import type { HassEntity, HomeAssistant, SquareButtonCardConfig } from "./types";
+import type { BackdropConfig, HassEntity, HomeAssistant, SquareButtonCardConfig } from "./types";
 import { rawOf } from "./values";
 
 export interface Background {
@@ -29,6 +30,34 @@ const SWITCHED = new Set([...TOGGLE_DOMAINS, "media_player"]);
  */
 function withActive(cover: Cover | undefined, config: SquareButtonCardConfig, active: boolean) {
   return cover && hasConditions(config) ? { ...cover, grey: !active } : cover;
+}
+
+/** Home Assistant's address of an image entity's picture. */
+const IMAGE_PATH = "/api/image_proxy/";
+
+/**
+ * The address of an image entity's picture with the entity's state, which is
+ * the time the picture last changed: the address alone stays the same for up to
+ * five minutes, and the browser would keep the old picture. Any other address
+ * is taken as it is.
+ */
+function withChange(src: string, stateObj: HassEntity | undefined): string {
+  if (!stateObj || domainOf(stateObj.entity_id) !== "image" || !src.startsWith(IMAGE_PATH)) {
+    return src;
+  }
+  const separator = src.includes("?") ? "&" : "?";
+  return `${src}${separator}state=${encodeURIComponent(stateObj.state)}`;
+}
+
+/** `backdrop: auto`, or its colour; undefined while there is no colour to read. */
+function backdropOf(
+  hass: HomeAssistant,
+  backdrop: BackdropConfig | undefined,
+  entityId: string | undefined,
+  theme: ThemeColor | undefined,
+): Backdrop | undefined {
+  if (backdrop === undefined || backdrop === AUTO) return backdrop;
+  return paintOf(rawOf(hass, backdrop, entityId), theme);
 }
 
 /** What the entity brings by itself: cover art, a camera's picture, a spool's colour. */
@@ -71,8 +100,14 @@ export function backgroundOf(
     if (!camera || camera.state === "unavailable") return {};
     return { cover: withActive(cameraCover(camera, nowMs), config, active) };
   }
-  const src = rawOf(hass, background.picture, entityId, "entity_picture");
-  if (typeof src !== "string" || src === "") return {};
+  const { picture } = background;
+  const address = rawOf(hass, picture, entityId, "entity_picture");
+  if (typeof address !== "string" || address === "") return {};
+  const pictureId = typeof picture === "object" ? (picture.entity ?? entityId) : undefined;
+  const src = withChange(address, pictureId === undefined ? undefined : hass.states[pictureId]);
   const switched = hasConditions(config) || SWITCHED.has(domainOf(entityId));
-  return { cover: { kind: "picture", src, grey: switched && !active } };
+  const backdrop = backdropOf(hass, background.backdrop, entityId, theme);
+  return {
+    cover: { kind: "picture", src, grey: switched && !active, ...(backdrop && { backdrop }) },
+  };
 }

@@ -1,6 +1,7 @@
 // The picture that covers the whole card: a media player's cover art, a
 // camera's live stream or its still image, a picture of one's own. Pure.
 
+import type { Backdrop } from "./backdrop";
 import { domainOf } from "./domain";
 import type { HassEntity, SquareButtonCardConfig } from "./types";
 
@@ -22,6 +23,8 @@ export interface Cover {
    * the still image of a camera that does not stream.
    */
   grey: boolean;
+  /** What shows through the transparent parts of a picture; it never turns grey. */
+  backdrop?: Backdrop;
 }
 
 /** The domains that cover the card by themselves, and so have the option `show_picture`. */

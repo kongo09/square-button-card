@@ -18,6 +18,7 @@ import {
   ringFromData,
   ringSchema,
   type AutoBackground,
+  type BackdropChoice,
   type BackgroundChoice,
 } from "./editor-panels";
 import { domainOf, hasBrightness, PRESENCE_DOMAINS, READING_DOMAINS } from "./domain";
@@ -177,6 +178,8 @@ export interface FormContext {
   customLabel?: boolean;
   /** The background chosen in the form, perhaps before its fields are filled in. */
   backgroundChoice?: BackgroundChoice;
+  /** The backdrop chosen in the form, perhaps before its colour is picked. */
+  backdropChoice?: BackdropChoice;
   /** "A ring of your own" was chosen, perhaps before its value was set. */
   customRing?: boolean;
 }
@@ -227,7 +230,10 @@ function holdActionOf(
 export function formContext(
   entity: string | undefined,
   stateObj: HassEntity | undefined,
-  chosen: Pick<FormContext, "customHold" | "customLabel" | "backgroundChoice" | "customRing"> = {},
+  chosen: Pick<
+    FormContext,
+    "customHold" | "customLabel" | "backgroundChoice" | "backdropChoice" | "customRing"
+  > = {},
 ): FormContext {
   const dimmable = hasBrightness(stateObj);
   const defaultHold = holdChoice(defaultAction("hold", entity, stateObj), { dimmable });
@@ -237,6 +243,7 @@ export function formContext(
     customHold: chosen.customHold ?? false,
     customLabel: chosen.customLabel ?? false,
     ...(chosen.backgroundChoice ? { backgroundChoice: chosen.backgroundChoice } : {}),
+    ...(chosen.backdropChoice ? { backdropChoice: chosen.backdropChoice } : {}),
     customRing: chosen.customRing ?? false,
     filament: isFilament(stateObj),
   };
@@ -282,7 +289,12 @@ export function toFormData(
     ...config,
     label_choice: labelChoice(config, domain, context),
     hold: holdChoice(config.hold_action, context),
-    ...backgroundData(config, autoBackground(domain, context), context.backgroundChoice),
+    ...backgroundData(
+      config,
+      autoBackground(domain, context),
+      context.backgroundChoice,
+      context.backdropChoice,
+    ),
     ...ringData(config, context.filament === true, context.customRing),
   };
   // After the config's own options: one chosen in the form goes to the end of the YAML.
@@ -452,6 +464,7 @@ export function configSchema(
     own,
     fills,
     context.backgroundChoice ?? (fills ? "auto" : "none"),
+    context.backdropChoice,
   );
   const ring = ringSchema(own, context.filament === true, context.customRing ? "ring" : "none");
   const holds = HOLD_CHOICES.filter((value) => value !== "dimmer" || context.dimmable).map(
@@ -548,6 +561,8 @@ const HELPERS = new Set([
   "editor.bg_picture_entity.helper",
   "editor.bg_picture_attribute.helper",
   "editor.bg_url.helper",
+  "editor.backdrop_choice.helper",
+  "editor.bg_backdrop.helper",
   "editor.bg_color_entity.helper",
   "editor.bg_color_attribute.helper",
   "editor.ring_entity.helper",

@@ -1,6 +1,7 @@
 // Checks a configuration before the card takes it. Pure: returns what is
 // wrong as a translation key, the card turns it into text.
 
+import { AUTO } from "./backdrop";
 import { paintOf } from "./color";
 import type { StringKey } from "./localize";
 import type { Gesture } from "./types";
@@ -63,11 +64,13 @@ export const BACKGROUNDS = ["picture", "camera", "color"] as const;
 
 /**
  * `none`, or exactly one of: a picture (an address, or a source), a camera,
- * a colour (one that can be read, or a source).
+ * a colour (one that can be read, or a source). A picture may have a backdrop.
  */
 function backgroundProblem(background: unknown): ConfigProblem | undefined {
   if (background === "none") return undefined;
-  const keys = isObject(background) ? Object.keys(background) : [];
+  const keys = isObject(background)
+    ? Object.keys(background).filter((key) => key !== "backdrop")
+    : [];
   const [kind] = keys;
   if (
     !isObject(background) ||
@@ -76,7 +79,7 @@ function backgroundProblem(background: unknown): ConfigProblem | undefined {
   ) {
     return { key: "error.background", values: { values: ["none", ...BACKGROUNDS].join(", ") } };
   }
-  const { picture, camera, color } = background;
+  const { picture, camera, color, backdrop } = background;
   if (
     kind === "picture" &&
     !((typeof picture === "string" && picture !== "") || isSource(picture))
@@ -88,6 +91,12 @@ function backgroundProblem(background: unknown): ConfigProblem | undefined {
   }
   if (kind === "color" && !isSource(color) && paintOf(color) === undefined) {
     return { key: "error.background_color", values: {} };
+  }
+  if (backdrop !== undefined) {
+    if (kind !== "picture") return { key: "error.backdrop_picture", values: {} };
+    if (backdrop !== AUTO && !isSource(backdrop) && paintOf(backdrop) === undefined) {
+      return { key: "error.backdrop", values: {} };
+    }
   }
   return undefined;
 }

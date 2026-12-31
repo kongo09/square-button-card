@@ -21,6 +21,10 @@ describe("configProblem", () => {
     [{ background: { picture: "/local/hall.jpg" } }],
     [{ background: { picture: { entity: "image.doorbell" } } }],
     [{ background: { camera: "camera.porch_2" } }],
+    [{ background: { picture: "/a.png", backdrop: "auto" } }],
+    [{ background: { backdrop: "white", picture: { entity: "image.print" } } }],
+    [{ background: { picture: "/a.png", backdrop: [30, 136, 229] } }],
+    [{ background: { picture: "/a.png", backdrop: { attribute: "rgb_color" } } }],
     [{ blank: true }],
     [
       {
@@ -85,6 +89,11 @@ describe("configProblem", () => {
     [{ background: { camera: { entity: "camera.porch" } } }, "error.background_camera"],
     [{ background: { picture: "" } }, "error.text_source"],
     [{ background: { picture: 3 } }, "error.text_source"],
+    [{ background: { backdrop: "auto" } }, "error.background"],
+    [{ background: { picture: "/a.png", backdrop: "bluish" } }, "error.backdrop"],
+    [{ background: { picture: "/a.png", backdrop: null } }, "error.backdrop"],
+    [{ background: { camera: "camera.porch", backdrop: "auto" } }, "error.backdrop_picture"],
+    [{ background: { color: "cyan", backdrop: "auto" } }, "error.backdrop_picture"],
     [{ hold_action: "toggle" }, "error.action"],
     [{ tap_action: { navigation_path: "/" } }, "error.action"],
     [{ active: { state: "on" } }, "error.list"],

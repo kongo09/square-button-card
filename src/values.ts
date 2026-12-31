@@ -148,6 +148,7 @@ export function sourceEntities(
     config.ring?.value,
     config.ring?.max,
     background && "picture" in background ? background.picture : undefined,
+    background && "picture" in background ? background.backdrop : undefined,
     background && "color" in background ? background.color : undefined,
     background && "camera" in background ? { entity: background.camera } : undefined,
   ];

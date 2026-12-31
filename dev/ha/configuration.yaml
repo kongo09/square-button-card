@@ -53,6 +53,8 @@ input_boolean:
     icon: mdi:window-open-variant
   plain_lamp_power:
     name: Plain lamp power
+  second_print:
+    name: Second print
 
 input_select:
   # Stands in for the source of a TV and of an amplifier (app launchers).
@@ -88,6 +90,15 @@ template:
           action: input_boolean.turn_off
           target:
             entity_id: input_boolean.plain_lamp_power
+
+  # The preview of a 3D print: an image entity whose picture changes with
+  # input_boolean.second_print. Both are icons of Home Assistant itself.
+  - image:
+      - name: Print preview
+        unique_id: print_preview
+        url: >-
+          http://127.0.0.1:8123/static/icons/favicon-{{
+          '384x384' if is_state('input_boolean.second_print', 'on') else '192x192' }}.png
 
   # AMS slots of a 3D printer, with the attributes of the Bambu Lab
   # integration: a filament fills its card with its colour. Slot 1 is in use,
