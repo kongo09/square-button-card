@@ -2,7 +2,7 @@
 // wrong as a translation key, the card turns it into text.
 
 import { AUTO } from "./backdrop";
-import { paintOf } from "./color";
+import { paintOf, parseColor } from "./color";
 import type { StringKey } from "./localize";
 import type { Gesture } from "./types";
 
@@ -56,6 +56,9 @@ function ringProblem(ring: unknown): ConfigProblem | undefined {
   }
   if (ring.text !== undefined && !(RING_TEXTS as readonly unknown[]).includes(ring.text)) {
     return { key: "error.ring_text", values: { values: RING_TEXTS.join(", ") } };
+  }
+  if (ring.color !== undefined && !isSource(ring.color) && parseColor(ring.color) === undefined) {
+    return { key: "error.ring_color", values: {} };
   }
   return undefined;
 }

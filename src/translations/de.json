@@ -22,6 +22,7 @@
   "error.backdrop_picture": "„background.backdrop“ liegt hinter einem Bild („picture“), nicht hinter einer Kamera oder einer Farbe.",
   "error.ring": "„ring“ braucht einen „value“: eine Zahl oder einen Wert aus Home Assistant wie { attribute: remain }.",
   "error.ring_text": "„ring.text“ muss einer dieser Werte sein: {values}.",
+  "error.ring_color": "„ring.color“ muss eine einzelne Farbe sein wie grey, \"#1E88E5\" oder [30, 136, 229] oder ein Wert aus Home Assistant wie { attribute: rgb_color }.",
   "error.yaml_only": "„{option}“ kommt aus Home Assistant. Der visuelle Editor kann das noch nicht anzeigen: in YAML ändern.",
   "error.yaml_shape": "„{option}“ ist so geschrieben, dass der visuelle Editor es noch nicht anzeigen kann: in YAML ändern.",
   "error.spin_rule": "Eintrag {index} von „{option}“ braucht eine „duration“, zum Beispiel 2s oder 500ms.",
@@ -131,6 +132,8 @@
   "editor.ring_text.value": "Der Wert",
   "editor.ring_text.percent": "Prozent von voll",
   "editor.ring_text.none": "Nichts",
+  "editor.ring_color": "Farbe des Rings",
+  "editor.ring_color.helper": "Leer: die Akzentfarbe, auf einer farbigen Karte Schwarz oder Weiß. Oder eine andere zum Eintippen, wie magenta oder #1E88E5.",
   "editor.blink": "Blinken, solange alle diese zutreffen",
   "editor.blink.helper": "Das Symbol oder der Ring wird langsam heller und dunkler. Es bleibt still für alle, die ihr Gerät um weniger Bewegung bitten."
 }

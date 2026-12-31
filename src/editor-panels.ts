@@ -373,6 +373,7 @@ export function ringData(
     ring_max: typeof max === "number" ? max : undefined,
     ring_max_attribute: isSource(max) ? max.attribute : undefined,
     ring_text: ring?.text ?? "value",
+    ring_color: isSource(ring?.color) ? undefined : ownColor(ring?.color),
     ring_of: value?.entity ?? (config.entity || undefined),
   };
 }
@@ -407,6 +408,8 @@ export function ringFromData(
   if (shown !== undefined && (shown !== "value" || before.ring?.text === "value")) {
     ring.text = shown;
   }
+  const color = colorFromData(data.ring_color, before.ring?.color);
+  if (color !== undefined) ring.color = color;
   return ring;
 }
 
@@ -432,6 +435,7 @@ export function ringSchema(t: Translate, filament: boolean, choice: RingChoice):
       required: true,
       selector: { select: { mode: "dropdown", options: texts } },
     },
+    { name: "ring_color", selector: { ui_color: {} } },
   );
   return fields;
 }
@@ -440,8 +444,9 @@ export function ringSchema(t: Translate, filament: boolean, choice: RingChoice):
 
 /**
  * The option the panels cannot show as it is written, or undefined: a ring
- * of a fixed number, a maximum from another entity than the value's, several
- * colours side by side, or a backdrop from Home Assistant.
+ * of a fixed number or in a colour from Home Assistant, a maximum from another
+ * entity than the value's, several colours side by side, or a backdrop from
+ * Home Assistant.
  */
 export function panelCannotShow(config: SquareButtonCardConfig): string | undefined {
   const { ring, background } = config;
@@ -453,6 +458,7 @@ export function panelCannotShow(config: SquareButtonCardConfig): string | undefi
       const same = (max.entity ?? cardEntity) === (ring.value.entity ?? cardEntity);
       if (max.attribute === undefined || !same) return "ring";
     }
+    if (isSource(ring.color)) return "ring";
   }
   if (typeof background === "object" && "color" in background) {
     const { color } = background;
@@ -484,5 +490,6 @@ export const PANEL_KEYS: ReadonlySet<string> = new Set([
   "ring_max",
   "ring_max_attribute",
   "ring_text",
+  "ring_color",
   "ring_of",
 ]);

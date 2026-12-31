@@ -103,6 +103,20 @@ describe("ringOf", () => {
     });
   });
 
+  it("in a colour of its own", () => {
+    const color = (value: string | number[] | { attribute: string }) =>
+      ringOf(hass, { value: 5, color: value }, id)?.color;
+    expect(color("grey")).toBe("var(--grey-color, #9E9E9E)");
+    expect(color([30, 136, 229])).toBe("#1E88E5");
+    expect(color({ attribute: "colors" })).toBeUndefined();
+    expect(color({ attribute: "missing" })).toBeUndefined();
+    const spool = entity(id, "750", { hex: "2B2D42" });
+    expect(ringOf(makeHass([spool]), { value: 5, color: { attribute: "hex" } }, id)?.color).toBe(
+      "#2B2D42",
+    );
+    expect(ringOf(hass, { value: 5, color: "grey", text: "percent" }, id)?.color).toBeDefined();
+  });
+
   it("stays between empty and full", () => {
     expect(ringOf(hass, { value: 140 }, id)?.fraction).toBe(1);
     expect(ringOf(hass, { value: -5 }, id)?.fraction).toBe(0);
@@ -157,11 +171,15 @@ describe("sourceEntities", () => {
         card({
           name: { attribute: "filament_name" },
           label: { entity: "sensor.printer_state" },
-          ring: { value: { entity: "sensor.phone_battery" }, max: 100 },
+          ring: {
+            value: { entity: "sensor.phone_battery" },
+            max: 100,
+            color: { entity: "input_text.color" },
+          },
         }),
         id,
       ),
-    ).toEqual([id, "sensor.printer_state", "sensor.phone_battery"]);
+    ).toEqual([id, "sensor.printer_state", "sensor.phone_battery", "input_text.color"]);
     expect(sourceEntities(card({ name: "Fixed", label: { attribute: "x" } }), undefined)).toEqual(
       [],
     );

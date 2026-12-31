@@ -22,6 +22,7 @@
   "error.backdrop_picture": "\"background.backdrop\" goes behind a \"picture\", not behind a camera or a color.",
   "error.ring": "\"ring\" needs a \"value\": a number, or a value from Home Assistant like { attribute: remain }.",
   "error.ring_text": "\"ring.text\" must be one of: {values}.",
+  "error.ring_color": "\"ring.color\" must be one colour such as grey, \"#1E88E5\" or [30, 136, 229], or a value from Home Assistant like { attribute: rgb_color }.",
   "error.yaml_only": "\"{option}\" comes from Home Assistant. The visual editor cannot show that yet: change it in YAML.",
   "error.yaml_shape": "\"{option}\" is written in a way the visual editor cannot show yet: change it in YAML.",
   "error.spin_rule": "Entry {index} of \"{option}\" needs a \"duration\", like 2s or 500ms.",
@@ -131,6 +132,8 @@
   "editor.ring_text.value": "The value",
   "editor.ring_text.percent": "Percent of full",
   "editor.ring_text.none": "Nothing",
+  "editor.ring_color": "Colour of the ring",
+  "editor.ring_color.helper": "Empty: the accent colour; on a coloured card, black or white. Or type in another one, such as magenta or #1E88E5.",
   "editor.blink": "Blink while all of these hold",
   "editor.blink.helper": "The icon, or the ring, fades slowly in and out. It stays still for people who ask their device for less motion."
 }

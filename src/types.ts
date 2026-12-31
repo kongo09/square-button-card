@@ -82,6 +82,8 @@ export interface RingConfig {
   max?: NumberSource;
   /** Default "value". */
   text?: RingText;
+  /** The ring and the text in it: one colour. Default: the accent, or the ink on a coloured card. */
+  color?: ColorSource;
 }
 
 /** A fixed colour ("#1E88E5", [30, 136, 229], or a list for a gradient), or one from Home Assistant. */

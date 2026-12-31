@@ -321,8 +321,14 @@ export class SquareButtonCard extends LitElement {
   /** The part of a spool left: a ring like the timer's, with the percent in the middle. */
   private _renderLevel(ring: RingView, blink: boolean) {
     const offset = Number((100 * (1 - ring.fraction)).toFixed(2));
+    const color = ring.color === undefined ? nothing : `--sbc-ring: ${ring.color}`;
     return html`
-      <svg class="ring level ${blink ? "blink" : ""}" viewBox="0 0 100 100" aria-hidden="true">
+      <svg
+        class="ring level ${blink ? "blink" : ""}"
+        viewBox="0 0 100 100"
+        aria-hidden="true"
+        style=${color}
+      >
         <circle class="track" cx="50" cy="50" r="44" />
         <circle
           class="left"
@@ -336,7 +342,7 @@ export class SquareButtonCard extends LitElement {
       ${
         ring.text === undefined
           ? nothing
-          : html`<div class="level-text" aria-hidden="true">${ring.text}</div>`
+          : html`<div class="level-text" aria-hidden="true" style=${color}>${ring.text}</div>`
       }
     `;
   }

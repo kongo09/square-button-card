@@ -322,6 +322,8 @@ describe("the ring", () => {
       },
       { value: { attribute: "x" }, max: 100, text: "value" as const },
       { value: { attribute: "x" }, max: 50, text: "none" as const },
+      { value: { attribute: "x" }, color: "grey" },
+      { value: { attribute: "x" }, color: [30, 136, 229] },
     ]) {
       const before = card({ entity: "sensor.a", ring });
       expect(
@@ -344,6 +346,14 @@ describe("the ring", () => {
       value: { entity: "sensor.b" },
       max: { entity: "sensor.b", attribute: "max" },
       text: "percent",
+    });
+    // A colour is written as it was typed; text that is none is not.
+    expect(ringFromData({ ...data, ring_color: "grey" }, before, false)).toEqual({
+      value: { entity: "sensor.a" },
+      color: "grey",
+    });
+    expect(ringFromData({ ...data, ring_color: "greyish" }, before, false)).toEqual({
+      value: { entity: "sensor.a" },
     });
     // 100 is the default, a maximum of 0 is none.
     expect(ringFromData({ ...data, ring_max: 100 }, before, false)).toEqual({
@@ -378,6 +388,7 @@ describe("the ring", () => {
       "ring_max",
       "ring_max_attribute",
       "ring_text",
+      "ring_color",
     ]);
     expect(own[2]?.context).toEqual({ filter_entity: "ring_of" });
   });
@@ -393,6 +404,10 @@ describe("what the panels cannot show", () => {
     );
     expect(panelCannotShow(ring({ attribute: "x" }, { entity: "sensor.b" }))).toBe("ring");
     expect(panelCannotShow(ring({ attribute: "x" }, { attribute: "y" }))).toBeUndefined();
+    const colored = (color: string | { attribute: string }) =>
+      panelCannotShow(card({ entity: "sensor.a", ring: { value: { attribute: "x" }, color } }));
+    expect(colored({ attribute: "y" })).toBe("ring");
+    expect(colored("grey")).toBeUndefined();
     expect(
       panelCannotShow(ring({ entity: "sensor.a" }, { entity: "sensor.a", attribute: "y" })),
     ).toBeUndefined();

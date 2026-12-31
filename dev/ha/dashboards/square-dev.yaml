@@ -450,6 +450,16 @@ views:
             entity: media_player.walkman
             name: No art
             background: none
+          - type: custom:square-button-card
+            entity: sensor.spoolman_spool_3
+            name: Grey ring
+            ring:
+              value:
+                attribute: remaining_weight
+              max:
+                attribute: initial_weight
+              text: percent
+              color: grey
       - type: grid
         column_span: 2
         cards:

@@ -569,6 +569,7 @@ const HELPERS = new Set([
   "editor.ring_attribute.helper",
   "editor.ring_max.helper",
   "editor.ring_max_attribute.helper",
+  "editor.ring_color.helper",
   "editor.blink.helper",
   "editor.hold.helper",
   "editor.active.helper",

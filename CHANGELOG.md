@@ -14,6 +14,8 @@ Assistant shows it when it offers an update.
   Background panel. Without it, nothing changes.
 - Fixed: a `picture` from an `image` entity, such as the preview of a 3D print, is there as
   soon as it changes. The card could show the old one for up to five minutes.
+- Added: `ring: { value: ..., color: grey }` draws a ring of your own, and the text in it,
+  in one colour instead of the accent colour. In the editor: **Colour of the ring**.
 
 ## 0.10.1
 

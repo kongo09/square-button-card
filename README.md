@@ -409,9 +409,12 @@ is not there leaves the line empty.
 | `value` | How far the ring is filled: a number, or a value from Home Assistant.                | Required              |
 | `max`   | The value of a full ring: a number, or a value from Home Assistant.                  | 100                   |
 | `text`  | What the middle shows: `value`, `percent` of the maximum, or `none`.                 | `value`               |
+| `color` | One colour for the ring and its text, as under [Backgrounds](#backgrounds).          | The accent colour     |
 
-While the value or the maximum is not a number, the card shows its icon instead. The ring
-takes the accent colour, as the timer's does.
+While the value or the maximum is not a number, the card shows its icon instead. Without a
+`color`, the ring takes the accent colour, as the timer's does, and black or white on a
+card filled with colour. A `color` of its own applies there too, so pick one that reads on
+the background.
 
 `blink` takes conditions, as `active` does: while all of them hold, the icon or the ring
 fades slowly in and out. It stays still for people who ask their device for less motion.
@@ -454,8 +457,9 @@ blink:
 In the visual editor, the **Ring** panel sets a ring: an entity, empty for the card's own,
 and an attribute, empty for its state. **Full at, from an attribute** reads the same entity,
 such as `initial_weight`. **Blink while all of these hold** is a list as `active` is. A ring
-of a fixed number, or one whose maximum comes from another entity, opens in YAML, as does a
-card whose name or label comes from Home Assistant.
+of a fixed number, one whose maximum comes from another entity, or one whose colour comes
+from Home Assistant opens in YAML, as does a card whose name or label comes from Home
+Assistant.
 
 ### Backgrounds
 
@@ -739,7 +743,7 @@ a card:
 
 | Quality scale theme | What this card does |
 |---|---|
-| Setup in the interface | Every option is in the visual editor: the condition and icon lists, the background and the ring included. Only a name, a label or a backdrop from Home Assistant, a ring of a fixed number and several colours side by side need YAML. |
+| Setup in the interface | Every option is in the visual editor: the condition and icon lists, the background and the ring included. Only a name, a label, a backdrop or a ring's colour from Home Assistant, a ring of a fixed number and several colours side by side need YAML. |
 | Discovery | What a tap does, the label, the slider, the timer ring, the person layout, the cover art and the camera picture follow from the entity by themselves. The card is suggested for the kinds of entity it knows when you add a card. |
 | Translations | All texts are in language files, English and German. States, names and zones use Home Assistant's own wording. More languages can be added. |
 | Unavailable devices | Unavailable, unknown and missing entities are shown cleanly, with at most one message in the browser's log. |

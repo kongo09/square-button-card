@@ -252,8 +252,9 @@ export const cardStyles = css`
     opacity: 0.15;
   }
 
+  /* --sbc-ring is a colour of one's own, ring.color; it comes first on every card. */
   .ring .left {
-    stroke: var(--sbc-accent);
+    stroke: var(--sbc-ring, var(--sbc-accent));
     stroke-linecap: round;
     stroke-dasharray: 100;
   }
@@ -275,7 +276,7 @@ export const cardStyles = css`
     opacity: 0.3;
   }
   ha-card.painted .ring .left {
-    stroke: var(--sbc-ink);
+    stroke: var(--sbc-ring, var(--sbc-ink));
   }
 
   @keyframes drain {
@@ -294,7 +295,7 @@ export const cardStyles = css`
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--sbc-accent);
+    color: var(--sbc-ring, var(--sbc-accent));
     font-weight: bold;
     font-size: 15cqi;
     line-height: 1;
@@ -302,12 +303,12 @@ export const cardStyles = css`
 
   ha-card.alarm .minutes,
   ha-card.alarm .level-text {
-    color: var(--primary-text-color);
+    color: var(--sbc-ring, var(--primary-text-color));
   }
 
   ha-card.painted .minutes,
   ha-card.painted .level-text {
-    color: var(--sbc-ink);
+    color: var(--sbc-ring, var(--sbc-ink));
   }
 
   .label,

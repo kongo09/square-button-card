@@ -618,10 +618,12 @@ describe("a timer", () => {
     expect(q(card, "svg.ring circle.left.running")).not.toBeNull();
     // Every ring on such a card, not only a level, and the timer's minutes.
     const rules = cardStyles.cssText.replace(/\s+/g, " ");
-    expect(rules).toContain("ha-card.painted .ring .left { stroke: var(--sbc-ink); }");
+    expect(rules).toContain(
+      "ha-card.painted .ring .left { stroke: var(--sbc-ring, var(--sbc-ink)); }",
+    );
     expect(rules).toContain("ha-card.painted .ring .track { opacity: 0.3; }");
     expect(rules).toContain(
-      "ha-card.painted .minutes, ha-card.painted .level-text { color: var(--sbc-ink); }",
+      "ha-card.painted .minutes, ha-card.painted .level-text { color: var(--sbc-ring, var(--sbc-ink)); }",
     );
   });
 
@@ -719,8 +721,25 @@ describe("a ring and blinking of the card's own", () => {
       "stroke-dashoffset: 58",
     );
     expect(text(card, ".level-text")).toBe("42");
+    expect(q(card, ".ring.level")?.hasAttribute("style")).toBe(false);
     expect(haCard(card).getAttribute("aria-label")).toBe("Phone, 42");
     expect(haCard(card).classList.contains("painted")).toBe(false);
+  });
+
+  it("a ring in a colour of its own, its text too, also on a coloured card", async () => {
+    const card = await mount(
+      {
+        entity: BATTERY.entity_id,
+        ring: { value: { entity: BATTERY.entity_id }, color: "grey" },
+        background: { color: "white" },
+      },
+      makeHass([BATTERY]),
+    );
+    const grey = "--sbc-ring: var(--grey-color, #9E9E9E)";
+    expect(q(card, ".ring.level")?.getAttribute("style")).toBe(grey);
+    expect(q(card, ".level-text")?.getAttribute("style")).toBe(grey);
+    expect(cardStyles.cssText).toContain("stroke: var(--sbc-ring, var(--sbc-accent))");
+    expect(cardStyles.cssText).toContain("stroke: var(--sbc-ring, var(--sbc-ink))");
   });
 
   it("a ring without text", async () => {

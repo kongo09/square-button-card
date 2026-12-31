@@ -2,6 +2,7 @@
 // out: `{ attribute: color_name }` of the card's entity, or the state or an
 // attribute of another entity. Pure apart from Home Assistant's formatters.
 
+import { parseColor } from "./color";
 import { formatPercent } from "./format";
 import type {
   HassEntity,
@@ -93,6 +94,8 @@ export interface RingView {
   text?: string;
   /** For a screen reader. */
   spoken: string;
+  /** A colour of one's own for the ring and its text. */
+  color?: string;
 }
 
 function formatValue(value: number, language: string | undefined): string {
@@ -125,14 +128,16 @@ export function ringOf(
   const value = numberOf(hass, ring.value, cardEntity);
   const max = ring.max === undefined ? 100 : numberOf(hass, ring.max, cardEntity);
   if (value === undefined || max === undefined || max <= 0) return undefined;
+  const own = parseColor(rawOf(hass, ring.color, cardEntity));
+  const color = own && { color: own.css ?? own.hex };
   const fraction = Math.min(1, Math.max(0, value / max));
   const percent = Math.round(fraction * 100);
   const text = ring.text ?? "value";
   if (text === "value") {
     const shown = formatValue(value, hass.language);
-    return { fraction, text: shown, spoken: shown };
+    return { fraction, text: shown, spoken: shown, ...color };
   }
-  const view = { ...percentRing(percent, hass.language), fraction };
+  const view = { ...percentRing(percent, hass.language), fraction, ...color };
   return text === "percent" ? view : { ...view, text: undefined };
 }
 
@@ -147,6 +152,7 @@ export function sourceEntities(
     config.label,
     config.ring?.value,
     config.ring?.max,
+    config.ring?.color,
     background && "picture" in background ? background.picture : undefined,
     background && "picture" in background ? background.backdrop : undefined,
     background && "color" in background ? background.color : undefined,
